@@ -62,6 +62,7 @@ function assertValidResult(q: HardwareQuery) {
   ];
   for (const txt of texts) {
     expect(txt).not.toContain('—');
+    expect(txt.toLowerCase()).not.toMatch(/simulat|simuliert|ballast|synthetic|12gcap|artificially capped|vram cap|ram cap/);
   }
 }
 

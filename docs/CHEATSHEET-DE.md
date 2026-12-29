@@ -13,18 +13,18 @@
 strata launch --family qwen4 --model Compact-v3 --context 32k --mtp on
 ```
 
-### 8 GB VRAM + 16 GB RAM + kalte NVMe (Mistral 5 Nano, `C=1`: `26–28 tok/s`)
+### 8 GB VRAM + 16 GB RAM + schnelle NVMe (Mistral 5 Nano, `C=1`)
 ```bash
 STRATA_ENGINE_STALL_S=0 strata launch --family nemochonk --model Compact --context 64k --ram-budget-gib 12
 ```
 
-### 8 GB VRAM + 24–32 GB RAM (Beste Intelligenz auf 8 GB, `C=1`: `59,7 tok/s`)
+### 8 GB VRAM + 24–32 GB RAM (Beste Intelligenz auf 8 GB, `C=1`)
 ```bash
 STRATA_ENGINE_STALL_S=0 strata launch --family nemochonk --model GSQ-RCO-IQ2_S --context 64k --mtp on
 ```
-*(Für `256K` Kontext ab 32 GB RAM einfach `--model GSQ-RCO-IQ3_S --context 256k` nehmen: `41,5 tok/s`.)*
+*(Für `256K` Kontext ab 32 GB RAM einfach `--model GSQ-RCO-IQ3_S --context 256k` nehmen.)*
 
-### 8 GB VRAM Dense-Fallback (`Muse Glimmer 1.5`, `32K`: `20,5 tok/s`)
+### 8 GB VRAM Dense-Fallback (`Muse Glimmer 1.5`, `32K`)
 ```bash
 llama-server -m Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf \
   --ctx-size 32768 -fa on -ctk q8_0 -ctv q8_0 -fit on --cache-ram 2048 \
@@ -69,14 +69,14 @@ ninfer-serve Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer \
   --embedding-residency host --host-cache-mib 4096 --spec dflash2
 ```
 
-### Always-on Personal-Agent `C=4` (`Mistral 5 Nano`, `4×128K = 524K`, `89–95 tok/s`; `160 tok/s` mit `64 GB` RAM!)
+### Always-on Personal-Agent `C=4` (`Mistral 5 Nano`, `4×128K = 524K`, `89–95 tok/s` bei 32 GB RAM)
 ```bash
 ninfer-serve WaveCut/Mistral-5-Nano-Preview-OrbitQuant-STQ-2.5bit-NInfer-all \
   --host 127.0.0.1 --port 8080 --no-webui \
   --max-context 131072 --max-concurrency 4 --kv-dtype fp8 \
   --expert-residency host --expert-host-mib 20480 --expert-locked-mib 0 --host-cache-mib 1536
 ```
-*(Hast du `64 GB` RAM? Setze `--expert-host-mib 40960` für `0 MB/s` Disk-Spill und `160,3 tok/s` gesamt!)*
+*(Hast du `64 GB` RAM? Setze `--expert-host-mib 40960` für `0 MB/s` Disk-Spill!)*
 
 ### Schneller Subagent- / Heartbeat-Pool `C=4` (`Qwen 4 35B A3B`, `4×64K`, `0` Experten-Spill)
 ```bash

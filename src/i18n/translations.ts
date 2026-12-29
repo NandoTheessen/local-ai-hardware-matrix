@@ -115,7 +115,7 @@ export const UI_STRINGS: Record<Lang, Record<string, string>> = {
       'Switching from a bloated harness + verbose model to vanilla Pi (<1K prompt) or Oh My Pi (Hashline) + Muse Glimmer 1.5 (66K tok/task vs. Qwen 4 at 205K) cuts total local compute per solved task by 5x to 10x.',
     concCard4Title: '04 · Hardware Levers Ranked: Engine ($0) > RAM > PCIe > GPU',
     concCard4Body:
-      'On 12 GB GPUs running Mistral 5 Nano, upgrading 32 GB -> 64 GB RAM jumped C=4 speed by 1.7x to 2.6x (95 -> 160 tok/s). And PCIe Gen3 slowed Mistral 5 Nano by 1.46x to 1.78x even with a faster NVMe.',
+      'On 32 GB RAM, Mistral 5 Nano spills to NVMe (95 tok/s agg C=4 on RTX 4070 Ti). With 64 GB RAM, disk spill hits 0 MB/s (230.5 tok/s agg on physical 16 GB RTX 5080). And PCIe Gen3 slowed Mistral 5 Nano by 1.46x to 1.78x even with a faster NVMe.',
     benchIntro:
       'Every "Measured in Lab" number in this tool comes from reproducible single-stream and multi-stream runs across 15+ physical machines (RTX 3070, 3080, 3080 Ti, 4070 Ti, 5070 Gen3/Gen5, 5070 Ti, 5080, 2000 Ada, A4000, 3090, 4090, PRO 4500, PRO 6000, and Mac mini M4 Pro 48 GB).',
     benchQualityTitle: 'Clean-Room Quality & Quantization Floor Ladder',
@@ -228,7 +228,7 @@ export const UI_STRINGS: Record<Lang, Record<string, string>> = {
       'Der Wechsel von einem aufgeblähten Harness plus geschwätzigem Modell auf Vanilla Pi (<1K Prompt) oder Oh My Pi (Hashline) mit Muse Glimmer 1.5 (66K statt 205K Tokens/Task bei Qwen 4) senkt die lokale Rechenlast pro gelöster Aufgabe um das 5- bis 10-Fache.',
     concCard4Title: '04 · Hebel-Reihenfolge: Engine (0 €) > RAM > PCIe > GPU',
     concCard4Body:
-      'Auf 12-GB-GPUs mit Mistral 5 Nano brachte der Sprung von 32 GB auf 64 GB RAM das 1,7- bis 2,6-Fache an C=4-Tempo (95 -> 160 tok/s). Und PCIe Gen3 bremste Mistral 5 Nano um 1,46x bis 1,78x, selbst mit schnellerer NVMe.',
+      'Bei 32 GB RAM lagert Mistral 5 Nano auf die SSD aus (95 tok/s C=4 auf RTX 4070 Ti). Mit 64 GB RAM fällt der Disk-Spill auf 0 MB/s (230,5 tok/s auf echter 16-GB-RTX-5080). Und PCIe Gen3 bremste Mistral 5 Nano um 1,46x bis 1,78x, selbst mit schnellerer NVMe.',
     benchIntro:
       'Jeder Wert mit dem Label „Selbst gemessen“ stammt aus reproduzierbaren Single- und Multi-Stream-Läufen auf über 15 physischen Maschinen (RTX 3070, 3080, 3080 Ti, 4070 Ti, 5070 Gen3/Gen5, 5070 Ti, 5080, 2000 Ada, A4000, 3090, 4090, PRO 4500, PRO 6000 sowie Mac mini M4 Pro 48 GB).',
     benchQualityTitle: 'Clean-Room-Qualitätsleiter & Quantisierungs-Grenzen',

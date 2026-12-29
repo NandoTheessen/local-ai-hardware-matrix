@@ -60,13 +60,13 @@ export function BenchmarksView({ lang }: BenchmarksViewProps) {
         <article className="insight-card accent">
           <h3>
             {lang === 'de'
-              ? '32 GB vs. 64 GB RAM (Mistral 5 Nano auf RTX 5080 / 12G-Cap)'
-              : '32 GB vs. 64 GB RAM (Mistral 5 Nano on RTX 5080 / 12G Cap)'}
+              ? '32 GB vs. 64 GB RAM (Mistral 5 Nano auf physischen 12-GB- & 16-GB-GPUs)'
+              : '32 GB vs. 64 GB RAM (Mistral 5 Nano on Physical 12 GB & 16 GB GPUs)'}
           </h3>
           <p>
             {lang === 'de'
-              ? 'Gleiche GPU, doppelter Arbeitsspeicher: STQ-2.5bit springt bei C=4x128K von 95 auf 160,3 tok/s (12 GB) bzw. 230,5 tok/s (16 GB), verlustfreies MXFP4 von 33 auf 93,4 bis 113,4 tok/s bei 0,0 MB/s SSD-Zugriff.'
-              : 'Same GPU, double RAM: STQ-2.5bit jumps at C=4x128K from 95 to 160.3 tok/s (12 GB) and 230.5 tok/s (16 GB). Lossless MXFP4 jumps from 33 to 93.4 to 113.4 tok/s at 0.0 MB/s disk spill.'}
+              ? 'Mit 32 GB RAM lagert Mistral 5 Nano im C=4-Betrieb auf die SSD aus (95,3 tok/s gesamt auf RTX 4070 Ti). Mit 64 GB RAM verschwindet der SSD-Spill komplett: Auf echter 16-GB-RTX-5080 erreichte STQ-2.5bit 230,5 tok/s gesamt (58,7/s) und verlustfreies MXFP4 113,4 tok/s bei 0,0 MB/s Disk.'
+              : 'On physical 32 GB RAM, Mistral 5 Nano spills to NVMe at C=4 (95.3 tok/s agg on RTX 4070 Ti). With 64 GB RAM, disk spill drops to 0.0 MB/s: on physical 16 GB RTX 5080, STQ-2.5bit hit 230.5 tok/s agg (58.7/s) and lossless MXFP4 hit 113.4 tok/s.'}
           </p>
         </article>
         <article className="insight-card">

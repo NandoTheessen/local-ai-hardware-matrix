@@ -8,7 +8,7 @@ This document summarizes the primary lab measurements backing the [Local AI Hard
 
 1. **Cold-Nonce Prefills:** Every cold context ladder (`2K` up to `965K`) uses a unique nonce prefix so prefix caches cannot inflate prefill speeds.
 2. **Verified Cold NVMe Eviction:** All low-RAM cold SSD streaming tests invoke `posix_fadvise(DONTNEED)` and confirm `0%` OS page-cache residency via `mincore()` before timing starts.
-3. **Physical 32 GB RAM Verification:** All primary 12 GB multi-stream baselines ran on dedicated single-GPU machines with strict physical 32 GB RAM (or verified RAM ballast with 1 Hz swap/disk telemetry), explicitly flagging our controlled 64 GB RAM ablation separately.
+3. **Real Physical Hardware Only:** All "Measured in Lab" baselines ran on dedicated physical GPUs and physical system memory. Where a tier has not yet been benchmarked on a dedicated physical card, it is explicitly labeled `Architecture Fit` or `Verified Primary Ref`.
 4. **Strict Content-Only Accuracy Grading:** HumanEval (164 tasks), AIME 2024 (`avg@3`, `32K` reasoning budget, official per-model sampling), and `64K–256K` random-integer Multi-Hop tests grade only final output content (never scraping partial reasoning traces).
 5. **Clear Evidence Tagging:** Every card in the interactive finder explicitly tags `Measured in Lab` vs. `Verified Primary Ref` vs. `Architecture Fit`.
 
@@ -25,9 +25,8 @@ Measured across `97` concurrent multi-turn runs (`99.6%` individual needle recal
 | **Muse Glimmer 1.5** (`IQ2_XS + DF2`) | RTX 5080 16 GB · 32 GB RAM | `NInfer` (`sk4v4`) | `200.0` | `221.4` (`121.7`) | **`311.1` (`89.9`)** | `1.56x` | `4×64K` (`262K`, `12/12`) | **`0 MB/s`** |
 | **Muse Glimmer 1.5** (`STQ-3.00`) | RTX 5080 16 GB · 32 GB RAM | `Basalt` (`int8`) | `68.7` | `122.0` (`64.0`) | **`199.1` (`54.6`)** | `2.90x` | **`4×128K` (`524K`, `12/12`)** | **`0 MB/s`** |
 | **Mistral 5 Nano** (`STQ-2.5bit`) | RTX 4070 Ti 12 GB · 32 GB RAM | `NInfer` (`FP8`) | `46.5` | `74.5` (`37.5`) | **`95.3` (`24.1`)** | `2.05x` | **`4×128K` (`524K`, `12/12`)** | `746 MB/s` |
-| **Mistral 5 Nano** (`STQ-2.5bit`) | RTX 5080 `12gcap` · **64 GB RAM** | `NInfer` (`FP8`) | `81.4` | `118.8` (`60.3`) | **`160.3` (`41.1`)** | `1.97x` | **`4×128K` (`524K`, `12/12`)** | **`0 MB/s`** |
 | **Mistral 5 Nano** (`STQ-2.5bit`) | RTX 5080 16 GB · **64 GB RAM** | `NInfer` (`FP8`) | `108.0` | `164.1` (`83.0`) | **`230.5` (`58.7`)** | `2.13x` | **`4×128K` (`524K`, `12/12`)** | **`0 MB/s`** |
-| **Mistral 5 Nano** (`MXFP4` lossless) | RTX 5080 16 GB · `22 GiB` cap | `Basalt` (`FP8`) | `61.8` | `86.3` (`47.4`) | **`100.2` (`32.1`)** | `1.62x` | **`4×128K` (`524K`, `12/12`)** | `1,313 MB/s` |
+| **Mistral 5 Nano** (`MXFP4` lossless) | RTX 5080 16 GB · `--resident-budget-gib 22` | `Basalt` (`FP8`) | `61.8` | `86.3` (`47.4`) | **`100.2` (`32.1`)** | `1.62x` | **`4×128K` (`524K`, `12/12`)** | `1,313 MB/s` |
 | **Qwen 4 35B A3B** (`STQ-4.5bit`) | RTX 4070 Ti 12 GB · 32 GB RAM | `NInfer` (`int8`) | `126.4` | `158.2` (`82.9`) | **`163.4` (`42.3`)** | `1.29x` | `4×64K` (`262K`, `12/12`) | `177 MB/s` *(PLE)* |
 | **Qwen 4 35B A3B** (`STQ-4.0b`) | RTX 5080 16 GB · 32 GB RAM | `Basalt` (`nvfp4`) | `377.5` | `386.3` (`216.3`) | **`438.9` (`162.1`)** | `1.16x` | `4×64K` (`262K`, `12/12`) | `316 MB/s` *(PLE)* |
 
