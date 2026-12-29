@@ -82,14 +82,24 @@ function assertValidResult(q: HardwareQuery) {
     expect(res.cliGuide.serveCmd).toContain('vllm serve');
   }
 
-  // Enforce VOICE.md zero em-dash and zero simulated-cap discipline across all copy
+  // Enforce VOICE.md zero em-dash and zero simulated-cap discipline across all copy (primary + alternatives)
   const texts = [
     res.profileSummary.en,
     res.profileSummary.de,
+    res.primary.evidenceNote.en,
+    res.primary.evidenceNote.de,
     res.primary.verdict.en,
     res.primary.verdict.de,
     res.primary.commandNotes.en,
     res.primary.commandNotes.de,
+    ...res.alternatives.flatMap((a) => [
+      a.evidenceNote.en,
+      a.evidenceNote.de,
+      a.verdict.en,
+      a.verdict.de,
+      a.commandNotes.en,
+      a.commandNotes.de,
+    ]),
     res.upgradeRoi.headline.en,
     res.upgradeRoi.headline.de,
     res.upgradeRoi.detail.en,
@@ -310,6 +320,45 @@ describe('Local AI Hardware Recommendation Engine', () => {
       goal: 'personal_long_ctx',
     });
     expect(res.traps.some((t) => t.id === 'pcie-gen3-moe')).toBe(true);
+  });
+
+  it('surfaces newly measured physical 8 GB, 12 GB Blackwell, and 16 GB RTX 5080 benchmarks', () => {
+    const r8 = resolveRecommendation({
+      ...BASE_QUERY,
+      platform: 'nvidia',
+      nvidiaArch: 'ampere',
+      vramGb: 8,
+      systemRamGb: 32,
+      concurrency: 'single',
+      goal: 'personal_long_ctx',
+    });
+    expect(r8.primary.evidence).toBe('measured');
+    expect(r8.primary.decodeSpeed.en).toContain('66.8');
+    expect(r8.traps.some((t) => t.id === 'dense-30b-8gb-boundary')).toBe(true);
+
+    const r12qwen = resolveRecommendation({
+      ...BASE_QUERY,
+      platform: 'nvidia',
+      nvidiaArch: 'blackwell',
+      vramGb: 12,
+      systemRamGb: 32,
+      concurrency: 'multi_agent',
+      goal: 'fast_subagents',
+    });
+    expect(r12qwen.primary.evidence).toBe('measured');
+    expect(r12qwen.primary.decodeSpeed.en).toContain('316.0');
+
+    const r16glimmer = resolveRecommendation({
+      ...BASE_QUERY,
+      platform: 'nvidia',
+      nvidiaArch: 'blackwell',
+      vramGb: 16,
+      systemRamGb: 64,
+      concurrency: 'single',
+      goal: 'coding',
+    });
+    expect(r16glimmer.primary.evidence).toBe('measured');
+    expect(r16glimmer.primary.decodeSpeed.en).toContain('406.7');
   });
 
   it('has complete EN/DE translation parity with zero em-dashes and zero banned German words', () => {

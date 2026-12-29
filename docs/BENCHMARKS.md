@@ -1,6 +1,6 @@
 # Measured Lab Benchmarks & Methodology
 
-This document summarizes the primary lab measurements backing the [Local AI Hardware Matrix](https://nandotheessen.github.io/local-ai-hardware-matrix/) and [`data/matrix.json`](../data/matrix.json).
+This document summarizes the primary lab measurements backing the [Local AI Hardware Matrix](https://nandotheessen.github.io/local-ai-hardware-matrix/) and [`data/matrix.json`](../data/matrix.json). All raw per-run JSONL logs, hardware fingerprints, and interactive HTML dashboards are published in [`NandoTheessen/local-ai-benchmarks`](https://github.com/NandoTheessen/local-ai-benchmarks).
 
 ---
 
@@ -16,7 +16,7 @@ This document summarizes the primary lab measurements backing the [Local AI Hard
 
 ## 2. Multi-Stream Scaling (`C=1` → `C=2` → `C=4`) on Real 12 GB & 16 GB GPUs
 
-Measured across `97` concurrent multi-turn runs (`99.6%` individual needle recall `783/786` across `206K–417K` live simultaneous tokens):
+Measured across `82` real physical GPU concurrent multi-turn runs (`99.5%` individual needle recall `633/636` across `206K–417K` live simultaneous tokens):
 
 | Model & Pack | GPU & RAM | Engine (`KV`) | `C=1` (`tok/s`) | `C=2` Warm Agg (`per-s`) | `C=4` Warm Agg (`per-s`) | `C=4` Scaling | Max Verified Multi Ctx | Disk Spill |
 |---|---|---|---:|---:|---:|---:|---|---:|
@@ -28,7 +28,26 @@ Measured across `97` concurrent multi-turn runs (`99.6%` individual needle recal
 | **Mistral 5 Nano** (`STQ-2.5bit`) | RTX 5080 16 GB · **64 GB RAM** | `NInfer` (`FP8`) | `108.0` | `164.1` (`83.0`) | **`230.5` (`58.7`)** | `2.13x` | **`4×128K` (`524K`, `12/12`)** | **`0 MB/s`** |
 | **Mistral 5 Nano** (`MXFP4` lossless) | RTX 5080 16 GB · `--resident-budget-gib 22` | `Basalt` (`FP8`) | `61.8` | `86.3` (`47.4`) | **`100.2` (`32.1`)** | `1.62x` | **`4×128K` (`524K`, `12/12`)** | `1,313 MB/s` |
 | **Qwen 4 35B A3B** (`STQ-4.5bit`) | RTX 4070 Ti 12 GB · 32 GB RAM | `NInfer` (`int8`) | `126.4` | `158.2` (`82.9`) | **`163.4` (`42.3`)** | `1.29x` | `4×64K` (`262K`, `12/12`) | `177 MB/s` *(PLE)* |
+| **Qwen 4 35B A3B** (`STQ-4.0b`) | **RTX 5070 12 GB · 32 GB RAM** | **`Basalt` (`nvfp4`)** | `253.4` | **`306.1` (`165.1`)** | **`316.0` (`100.0`)** | `1.25x` | `4×64K` (`262K`, `12/12`) | **`22 MB/s`** *(PLE)* |
 | **Qwen 4 35B A3B** (`STQ-4.0b`) | RTX 5080 16 GB · 32 GB RAM | `Basalt` (`nvfp4`) | `377.5` | `386.3` (`216.3`) | **`438.9` (`162.1`)** | `1.16x` | `4×64K` (`262K`, `12/12`) | `316 MB/s` *(PLE)* |
+
+---
+
+## 2B. Real Physical 8 GB, 12 GB & 16 GB Single-Stream Benchmarks (`C=1`)
+
+| Physical GPU | Model & Pack | Engine | Prose / Code (`tok/s`) | Deep Ctx (`tok/s`) | Max Ctx & Needles | Key Note |
+|---|---|---|---:|---:|---|---|
+| **RTX 3070 Ti 8 GB** | **Mistral 5 Nano** (`IQ2_S`, `DMTP5`) | `Strata 0.2.44` | **`66.8` / `50.3`** *(24 GB RAM budget: **`68.0`**)* | `48.4` @ `60K` | `64K` (`4/4` PASS) | `15x–20x` faster than dense 30B on 8 GB |
+| **RTX 3070 Ti 8 GB** | **Mistral 5 Nano** (`IQ3_S`, `DMTP5`) | `Strata 0.2.44` | **`45.7` / `39.0`** | `25.9` @ `241K` | **`256K` (`4/4` PASS)** | `10/10` (`100%`) HumanEval parity on 8 GB |
+| **RTX 3070 Ti 8 GB** | **Mistral 5 Nano** (`Compact`, `16G` NVMe) | `Strata 0.2.44` | **`31.9` / `32.2`** | `2,379` pp @ `32K` | `64K` (`128K` full RAM) | Verified cold NVMe streaming |
+| **RTX 3070 Ti 8 GB** | **Muse Glimmer 1.5** (`IQ2_XS`, 11L CPU) | `Strata 0.2.44` | `4.0` / `2.2` | `10.1` pp @ `2K` | `64K` (`7.27 GiB` VRAM) | Empirical dense 30B 8 GB boundary (use MoE) |
+| **RTX 5070 12 GB** | **Muse Glimmer 1.5** (`IQ2_XS + DF2`) | `NInfer` (`sk4v4`) | `58.5` / **`147.1`** | **`100.4`** @ `242K` | **`256K` (`4/4` PASS)** | `162x` prefix cache (`0.32s`); `4.9x–8.7x` vs Strata |
+| **RTX 5070 12 GB** | **Muse Glimmer 1.5** (`STQ 3.00`, `spec0`) | `Basalt` (`int8 auto`) | `49.9` / `48.8` | `2,829` pp @ `2K` | **`512K` (`4/4` @ `482K`)** | `99.4%` HE solo `512K` on 12 GB (`11.30 GiB`) |
+| **RTX 5070 12 GB** | **Mistral 5 Nano** (`IQ2_S` / `IQ3_S` `16G`) | `Strata 0.2.44` | **`60.8` / `52.4`** (`71.3` @ `2K`) | `49.6` (`16G` NVMe) | `64K` (`4/4` PASS) | `64x` prefix cache (`0.23s`) |
+| **RTX 3060 12 GB (64G RAM)** | **Mistral 5 Nano** (`MXFP4` lossless) | `NInfer` (`FP8`) | **`39.3` / `39.3`** (`43.4` @ `2K`) | `35.2` @ `240K` | **`256K` (`4/4` @ `241K`)** | `28.8–30.3 tok/s` straight off cold NVMe |
+| **RTX 5080 16 GB (64G RAM)** | **Muse Glimmer 1.5** (`STQ 3.00`, `spec16`) | `Basalt` (`int8 auto`) | **`139.2` / `406.7`** | **`137.3`** @ `482K` | **`512K` (`4/4` PASS)** | `4,084` pp @ `2K`, `84x` cache, `99.4%` HE! |
+| **RTX 5080 16 GB (64G RAM)** | **Mistral 5 Nano** (`IQ3_S` / `Compact`) | `Strata 0.2.44` | **`197.5` / `173.2`** (`180.6` `512K`) | `117.2` @ `240K` | `256K–512K` (`4/4` PASS) | `5,619` pp @ `32K`, `77x` cache (`0.165s`) |
+| **RTX 5080 16 GB (64G RAM)** | **Mistral 5 Nano** (`MXFP4` lossless) | `NInfer` (`FP8`) | **`102.5` / `98.7`** (`104.4` @ `2K`) | **`69.0`** @ `960K` | **`1M` (`4/4` @ `965K`)** | `53.9` code / `6,197` pp even on cold NVMe |
 
 ---
 

@@ -29,7 +29,7 @@ export const UI_STRINGS: Record<Lang, Record<string, string>> = {
     heroTitle: 'What is the best engine & model for your hardware?',
     heroSubtitle:
       'Pick your GPU VRAM (starting at 8 GB), Mac Unified Memory (starting at 32 GB), System RAM (16 GB+), and whether you run a single chat or parallel agents. Get the winning engine, model, quant, trap warnings, and copy-paste command.',
-    heroBadgeRuns: '150+ measured lab runs',
+    heroBadgeRuns: '180+ measured lab runs',
     heroBadgeTiers: '8 GB GPU / 32 GB Mac to 96 GB',
     heroBadgeFree: 'Free open resource · MIT',
     tabFinder: 'Hardware Finder',
@@ -119,7 +119,7 @@ export const UI_STRINGS: Record<Lang, Record<string, string>> = {
     concCard4Body:
       'On 32 GB RAM, Mistral 5 Nano spills to NVMe (95 tok/s agg C=4 on RTX 4070 Ti). With 64 GB RAM, disk spill hits 0 MB/s (230.5 tok/s agg on physical 16 GB RTX 5080). And PCIe Gen3 slowed Mistral 5 Nano by 1.46x to 1.78x even with a faster NVMe.',
     benchIntro:
-      'Every "Measured in Lab" number in this tool comes from reproducible single-stream and multi-stream runs across 15+ physical machines (RTX 3070, 3080, 3080 Ti, 4070 Ti, 5070 Gen3/Gen5, 5070 Ti, 5080, 2000 Ada, A4000, 3090, 4090, PRO 4500, PRO 6000, and Mac mini M4 Pro 48 GB).',
+      'Every "Measured in Lab" number in this tool comes from reproducible single-stream and multi-stream runs across 17+ physical machines (RTX 3060 12G, 3070, 3070 Ti 8G, 3080 10G, 3080 Ti, 4070 Ti, 5070 Gen3/Gen4/Gen5, 5070 Ti, 5080, 2000 Ada, A4000, 3090, 4090, PRO 4500, PRO 6000, L40S, and Mac mini M4 Pro 48 GB).',
     benchQualityTitle: 'Clean-Room Quality & Quantization Floor Ladder',
     benchMethTitle: 'Measurement Methodology & Honesty Rules',
     benchMeth1: 'Cold-nonce prefills, verified 0% OS page-cache eviction (posix_fadvise + mincore) on all cold NVMe tests, and strict content-only final-answer grading.',
@@ -144,7 +144,7 @@ export const UI_STRINGS: Record<Lang, Record<string, string>> = {
     heroTitle: 'Welche Engine & welches Modell passen am besten zu deiner Hardware?',
     heroSubtitle:
       'Wähle dein GPU-VRAM (ab 8 GB), Mac Unified Memory (ab 32 GB), System-RAM (ab 16 GB) und ob du einzeln chattest oder parallele Agenten fährst. Du bekommst direkt die beste Kombination aus Engine, Modell, Quantisierung, Fallen-Check und fertigem Startbefehl.',
-    heroBadgeRuns: '150+ eigene Messläufe',
+    heroBadgeRuns: '180+ eigene Messläufe',
     heroBadgeTiers: '8 GB GPU / 32 GB Mac bis 96 GB',
     heroBadgeFree: 'Kostenlose Ressource · MIT',
     tabFinder: 'Hardware-Finder',
@@ -234,7 +234,7 @@ export const UI_STRINGS: Record<Lang, Record<string, string>> = {
     concCard4Body:
       'Bei 32 GB RAM lagert Mistral 5 Nano auf die SSD aus (95 tok/s C=4 auf RTX 4070 Ti). Mit 64 GB RAM fällt der Disk-Spill auf 0 MB/s (230,5 tok/s auf echter 16-GB-RTX-5080). Und PCIe Gen3 bremste Mistral 5 Nano um 1,46x bis 1,78x, selbst mit schnellerer NVMe.',
     benchIntro:
-      'Jeder Wert mit dem Label „Selbst gemessen“ stammt aus reproduzierbaren Single- und Multi-Stream-Läufen auf über 15 physischen Maschinen (RTX 3070, 3080, 3080 Ti, 4070 Ti, 5070 Gen3/Gen5, 5070 Ti, 5080, 2000 Ada, A4000, 3090, 4090, PRO 4500, PRO 6000 sowie Mac mini M4 Pro 48 GB).',
+      'Jeder Wert mit dem Label „Selbst gemessen“ stammt aus reproduzierbaren Single- und Multi-Stream-Läufen auf über 17 physischen Maschinen (RTX 3060 12G, 3070, 3070 Ti 8G, 3080 10G, 3080 Ti, 4070 Ti, 5070 Gen3/Gen4/Gen5, 5070 Ti, 5080, 2000 Ada, A4000, 3090, 4090, PRO 4500, PRO 6000, L40S sowie Mac mini M4 Pro 48 GB).',
     benchQualityTitle: 'Clean-Room-Qualitätsleiter & Quantisierungs-Grenzen',
     benchMethTitle: 'Messmethodik & Transparenzregeln',
     benchMeth1: 'Cold-Nonce-Prefills, verifizierte 0 % OS-Page-Cache-Räumung (posix_fadvise + mincore) bei allen kalten NVMe-Läufen und strenge Endantwort-Auswertung.',
