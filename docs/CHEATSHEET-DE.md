@@ -36,33 +36,29 @@ export PATH="$HOME/.strata/bin:$HOME/.local/bin:$PATH"
 
 ---
 
-## 1. 8 GB VRAM (`RTX 3070` / `4060` / `5060`)
+## 1. 8 GB VRAM (`RTX 3070` / `3070 Ti` / `4060` / `5060`)
 
 ### 8 GB VRAM + 16 GB RAM (Schnellstes Coding, `C=1`: `97,1 tok/s`)
 ```bash
 strata launch --family qwen4 --model Compact-v3 --context 32k --mtp on
 ```
 
-### 8 GB VRAM + 16 GB RAM + schnelle NVMe (Mistral 5 Nano, `C=1`)
+### 8 GB VRAM + 16 GB RAM + kalte NVMe (Mistral 5 Nano, `C=1`: `31,9–32,2 tok/s` gemessen!)
 ```bash
 STRATA_ENGINE_STALL_S=0 strata launch --family nemochonk --model Compact --context 64k --ram-budget-gib 12
 ```
 
-### 8 GB VRAM + 24–32 GB RAM (Beste Intelligenz auf 8 GB, `C=1`)
+### 8 GB VRAM + 24–32 GB RAM (Beste Intelligenz auf 8 GB, `C=1`: `66,8–68,0 tok/s` gemessen!)
 ```bash
 STRATA_ENGINE_STALL_S=0 strata launch --family nemochonk --model GSQ-RCO-IQ2_S --context 64k --mtp on
 ```
-*(Für `256K` Kontext ab 32 GB RAM einfach `--model GSQ-RCO-IQ3_S --context 256k` nehmen.)*
+*(Für `256K` Kontext auf 8 GB + 32 GB+ RAM nimm `--model GSQ-RCO-IQ3_S --context 256k`: gemessen `45,7` Prosa, `39,0` Code, `4/4` @ `241K`, `10/10` HE auf RTX 3070 Ti.)*
 
-### 8 GB VRAM 30B-Dense-Fallback (`Muse Glimmer 1.5`, `32K`)
+### 8 GB VRAM Vision-fähiges 30B-Dense (`Muse Glimmer 1.5`: `2,2–4,0 tok/s`, CPU-FFN-gebremst)
 ```bash
-HF_HUB_ENABLE_HF_TRANSFER=1 hf download ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF \
-  Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf --local-dir ~/models
-
-llama-server -m ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf \
-  --ctx-size 32768 -fa on -ctk q8_0 -ctv q8_0 -fit on --cache-ram 2048 \
-  --host 127.0.0.1 --port 8080
+strata launch --family glimmer --model GSQ-RCO-IQ2_XS --context 64k --kv q8_0 --draft off --vision on
 ```
+*(30B-Dense lagert auf 8 GB elf FFN-Layer auf die CPU aus; nutze für 15x–20x höheres Tempo auf 8 GB Qwen 4 oder Mistral 5 Nano, oder ab 10 GB VRAM Glimmer 1.5 mit `70,4 tok/s`.)*
 
 ---
 
@@ -132,7 +128,7 @@ ninfer-serve ~/models/Qwen4-35B-A3B-OrbitQuant-STQ-4.5bit-ninferall-v4.ninfer \
   --max-context 65536 --max-concurrency 4 --kv-dtype int8 \
   --expert-residency host --expert-host-mib 19456 --expert-locked-mib 0 --host-cache-mib 2048
 
-# Blackwell RTX 5070/5080 Tempo-Sieger (~240 bis 439 tok/s gesamt):
+# Blackwell RTX 5070 (316 tok/s gesamt / 100/Stream!) & RTX 5080 (439 tok/s gesamt / 162/Stream!):
 basalt serve ~/models/Qwen4-35B-A3B-STQ-4.000bpw-24GB.basalt \
   --host 127.0.0.1 --port 8080 --max-context 65536 --max-running 4 \
   --kv nvfp4 --resident-budget-gib 20
@@ -142,10 +138,20 @@ basalt serve ~/models/Qwen4-35B-A3B-STQ-4.000bpw-24GB.basalt \
 
 ## 4. 16 GB Blackwell (`RTX 5060 Ti 16G` / `5070 Ti` / `5080`)
 
-### `C=1` Coding- & Vision-Sieger (`350,3 tok/s` Code, `512K`, `99,4 %` HumanEval)
+### `C=1` Coding- & Vision-Sieger (`406,7 tok/s` Code, `137,3` @ `482K`, `512K`, `99,4 %` HumanEval!)
 ```bash
 basalt serve ~/models/Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt \
   --host 127.0.0.1 --port 8080 --kv int8 --kv-resident auto --spec 16 --max-context 524288
+```
+
+### `C=1` Mistral 5 Nano `1M` verlustfrei (`104 → 69 tok/s`, `4/4` @ `965K`) oder `Strata IQ3_S` (`197,5 tok/s`!)
+```bash
+# Verlustfreies MXFP4 mit 1M Kontext (RTX 5080 + 64 GB RAM):
+ninfer-serve ~/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4-ninferall-v4.ninfer \
+  --host 127.0.0.1 --port 8080 --no-webui --max-context 1048576 --max-concurrency 1 --kv-dtype fp8
+
+# Schnellster Solo-C=1-Lauf (197,5 tok/s Prosa / 173,2 Code, 256K):
+STRATA_ENGINE_STALL_S=0 strata launch --family nemochonk --model GSQ-RCO-IQ3_S --context 256k --mtp on
 ```
 
 ### `C=4` Schnellstes Multi-Agent-Coding (`311,1 tok/s` gesamt / `89,9`/Stream, `0,30 s` TTFT!)

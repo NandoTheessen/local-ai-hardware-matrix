@@ -150,8 +150,24 @@ function buildTraps(q: HardwareQuery, primary: StackOption): TrapWarning[] {
         de: '12-GB-VRAM-Grenze im Multi-Stream beim 30B-Dense-Modell: 4x32K oder 2x64K',
       },
       body: {
-        en: 'On 12 GB cards (RTX 3080 Ti / 4070 Ti / 5070), Muse Glimmer 1.5 runs cleanly up to 4x32K (IQ3_XXS solo) or 2x64K (IQ2_XS + DFlash-2) with zero disk spill. Basalt STQ-3.00 multi-stream requires 16 GB VRAM (misses 12 GB by 160 to 270 MiB).',
-        de: 'Auf 12-GB-Karten (RTX 3080 Ti / 4070 Ti / 5070) läuft Muse Glimmer 1.5 stabil bis 4x32K (IQ3_XXS solo) oder 2x64K (IQ2_XS + DFlash-2) ohne Disk-Spill. Basalt STQ-3.00 braucht im Multi-Stream 16 GB VRAM (auf 12 GB fehlen 160 bis 270 MiB).',
+        en: 'On 12 GB cards (RTX 3080 Ti / 4070 Ti / 5070), Muse Glimmer 1.5 runs cleanly up to 4x32K (IQ3_XXS solo) or 2x64K (IQ2_XS + DFlash-2) with zero disk spill. Basalt STQ-3.00 fits 512K in solo C=1 on 12 GB Blackwell (spec=0), but multi-stream Basalt STQ-3.00 requires 16 GB VRAM (misses 12 GB by 160 to 270 MiB).',
+        de: 'Auf 12-GB-Karten (RTX 3080 Ti / 4070 Ti / 5070) läuft Muse Glimmer 1.5 im Multi-Stream stabil bis 4x32K (IQ3_XXS solo) oder 2x64K (IQ2_XS + DFlash-2) ohne Disk-Spill. Basalt STQ-3.00 passt im Einzelbetrieb (C=1, spec=0) mit 512K auf 12 GB Blackwell, braucht für Multi-Stream aber 16 GB VRAM (auf 12 GB fehlen 160 bis 270 MiB).',
+      },
+    });
+  }
+
+  // 3b. Real 8 GB Dense 30B boundary (empirically measured on RTX 3070 Ti)
+  if (q.platform === 'nvidia' && q.vramGb === 8) {
+    traps.push({
+      id: 'dense-30b-8gb-boundary',
+      severity: 'warning',
+      title: {
+        en: '8 GB GPU rule: Sparse MoE beats Dense 30B by 15x to 20x',
+        de: '8-GB-GPU-Regel: Sparse-MoE schlägt 30B-Dense um Faktor 15 bis 20',
+      },
+      body: {
+        en: 'Measured on a physical 8 GB RTX 3070 Ti: dense 30B Muse Glimmer 1.5 spills 11 FFN layers to CPU and drops to 2.2 to 4.0 tok/s. Sparse MoE Mistral 5 Nano (46 to 68 tok/s, 256K fit) and Qwen 4 (97.1 tok/s) run 15x to 20x faster. Dense 30B wakes up at 10 GB VRAM (70.4 tok/s on RTX 3080).',
+        de: 'Gemessen auf einer 8-GB-RTX-3070-Ti: Das 30B-Dense-Modell Muse Glimmer 1.5 lagert 11 FFN-Layer auf die CPU aus und fällt auf 2,2 bis 4,0 tok/s ab. Die Sparse-MoEs Mistral 5 Nano (46 bis 68 tok/s, 256K Kontext) und Qwen 4 (97,1 tok/s) sind 15x bis 20x schneller. 30B-Dense wacht ab 10 GB VRAM auf (70,4 tok/s auf RTX 3080).',
       },
     });
   }
@@ -346,8 +362,8 @@ function buildUpgradeRoi(q: HardwareQuery): UpgradeAdvice {
         de: 'Dein RAM reicht schon: Der nächste echte Sprung ist eine 12-GB- oder 16-GB-GPU',
       },
       detail: {
-        en: `With ${q.systemRamGb} GB System RAM, GPU VRAM (${q.vramGb} GB) is now your real bottleneck. Jumping to 12 GB unlocks C=4 parallel agents (121 to 165 tok/s on dense Muse Glimmer 1.5, 4x128K on Mistral 5 Nano); jumping to 16 GB Blackwell unlocks 311 to 439 tok/s C=4 and Vision headroom.`,
-        de: `Mit ${q.systemRamGb} GB System-RAM ist das GPU-VRAM (${q.vramGb} GB) jetzt dein echter Engpass. 12 GB schalten C=4 parallele Agenten frei (121 bis 165 tok/s auf Muse Glimmer 1.5, 4x128K auf Mistral 5 Nano); 16 GB Blackwell bringen 311 bis 439 tok/s bei C=4 plus Vision-Reserve.`,
+        en: `With ${q.systemRamGb} GB System RAM, GPU VRAM (${q.vramGb} GB) is now your real bottleneck. Jumping to 12 GB unlocks C=4 parallel agents (121 to 165 tok/s on Glimmer 1.5, 316 tok/s on Qwen 4 Blackwell, 4x128K on Mistral 5 Nano); jumping to 16 GB Blackwell unlocks 406.7 tok/s C=1 Glimmer and 311 to 439 tok/s C=4.`,
+        de: `Mit ${q.systemRamGb} GB System-RAM ist das GPU-VRAM (${q.vramGb} GB) jetzt dein echter Engpass. 12 GB schalten C=4 parallele Agenten frei (121 bis 165 tok/s auf Muse Glimmer 1.5, 316 tok/s auf Qwen 4 Blackwell, 4x128K auf Mistral 5 Nano); 16 GB Blackwell bringen 406,7 tok/s im C=1 auf Glimmer und 311 bis 439 tok/s im C=4.`,
       },
     };
   }
@@ -389,8 +405,8 @@ function buildUpgradeRoi(q: HardwareQuery): UpgradeAdvice {
           de: 'Spare dir noch die 24-GB-GPU: 64 GB RAM haben den besten Hebel',
         },
         detail: {
-          en: 'Your 16 GB GPU already flies on dense Muse Glimmer 1.5 (241 to 350 tok/s C=1, 311 tok/s C=4) and Qwen 4 (439 tok/s C=4). Adding 64 GB RAM unlocks 230.5 tok/s C=4 on Mistral 5 Nano STQ-2.5bit with 0 MB/s disk spill.',
-          de: 'Deine 16-GB-GPU rennt auf Muse Glimmer 1.5 (241 bis 350 tok/s C=1, 311 tok/s C=4) und Qwen 4 (439 tok/s C=4) bereits extrem schnell. Mit 64 GB RAM schaltest du dazu 230,5 tok/s im C=4-Betrieb auf Mistral 5 Nano STQ-2.5bit ohne Disk-Spill frei.',
+          en: 'Your 16 GB GPU already flies on dense Muse Glimmer 1.5 (406.7 tok/s C=1, 311 tok/s C=4) and Qwen 4 (439 tok/s C=4). Adding 64 GB RAM unlocks 230.5 tok/s C=4 on Mistral 5 Nano STQ-2.5bit (0 MB/s disk) and 104 to 69 tok/s 1M lossless MXFP4.',
+          de: 'Deine 16-GB-GPU rennt auf Muse Glimmer 1.5 (406,7 tok/s C=1, 311 tok/s C=4) und Qwen 4 (439 tok/s C=4) bereits extrem schnell. Mit 64 GB RAM schaltest du dazu 230,5 tok/s im C=4 auf Mistral 5 Nano STQ-2.5bit (0 MB/s Disk) und 104 bis 69 tok/s verlustfreies 1M MXFP4 frei.',
         },
       };
     }
@@ -476,51 +492,53 @@ function optMistralStrata8GB(ramGb: number): StackOption {
   return {
     id: is16 ? 'mistral-strata-8gb-16ram' : 'mistral-strata-8gb-32ram',
     roleLabel: is16
-      ? { en: 'Highest Intelligence on 8 GB + 16 GB RAM (NVMe)', de: 'Höchste Intelligenz auf 8 GB + 16 GB RAM (NVMe)' }
-      : { en: 'Best Intelligence & Long Context on 8 GB VRAM', de: 'Beste Intelligenz & langer Kontext auf 8 GB VRAM' },
+      ? { en: 'Highest Intelligence on 8 GB + 16 GB RAM (Cold NVMe)', de: 'Höchste Intelligenz auf 8 GB + 16 GB RAM (kalte NVMe)' }
+      : { en: '#1 Intelligence & 256K Context on 8 GB VRAM', de: '#1 Intelligenz & 256K Kontext auf 8 GB VRAM' },
     modelName: 'Mistral 5 Nano (95B-A7B)',
     modelLicense: 'Mistral 5 Open-Weight',
-    quantPack: is16 ? 'Strata Compact (35.5 GiB, --ram-budget-gib 12)' : 'GSQ-RCO-IQ2_S (31.7 GiB, DMTP5)',
+    quantPack: is16 ? 'Strata 0.2.44 Compact (35.5 GiB, --ram-budget-gib 12)' : 'Strata 0.2.44 GSQ-RCO-IQ2_S (31.7 GiB, DMTP5)',
     engine: ENGINES.strata,
-    evidence: 'architecture_fit',
+    evidence: 'measured',
     evidenceNote: {
       en: is16
-        ? 'Architecture fit for 8 GB GPU + 16 GB RAM + Gen4 NVMe (queued for dedicated physical 8 GB pod)'
-        : 'Architecture fit for 8 GB GPU + 24 to 32 GB RAM (physical 8 GB Qwen 4 measured at 97.1 tok/s)',
+        ? 'Measured on physical 8 GB RTX 3070 Ti (--ram-budget-gib 12 for 16 GB RAM + cold NVMe streaming)'
+        : 'Measured on physical 8 GB RTX 3070 Ti (68.0 tok/s even on 24 GB RAM budget · 4/4 @ 60K; IQ3_S 256K 10/10 HE)',
       de: is16
-        ? 'Architektur-Fit für 8 GB GPU + 16 GB RAM + Gen4-NVMe (Messlauf auf echter 8-GB-Karte folgt)'
-        : 'Architektur-Fit für 8 GB GPU + 24 bis 32 GB RAM (echte 8-GB-RTX-3070 auf Qwen 4 bei 97,1 tok/s gemessen)',
+        ? 'Gemessen auf 8-GB-RTX-3070-Ti (--ram-budget-gib 12 für 16 GB RAM + kaltes NVMe-Streaming)'
+        : 'Gemessen auf 8-GB-RTX-3070-Ti (68,0 tok/s selbst bei 24 GB RAM-Budget · 4/4 @ 60K; IQ3_S 256K 10/10 HE)',
     },
     decodeSpeed: is16
-      ? { en: '~25 to 30 tok/s (NVMe streaming)', de: '~25 bis 30 tok/s (NVMe-Streaming)' }
-      : { en: '~45 to 60 tok/s (24 to 32 GB RAM)', de: '~45 bis 60 tok/s (24 bis 32 GB RAM)' },
-    prefillOrTtft: { en: '~2,000+ tok/s prefill @ 32K', de: '~2.000+ tok/s Einlesen bei 32K' },
+      ? { en: '31.9 tok/s prose · 32.2 tok/s code (cold NVMe)', de: '31,9 tok/s Prosa · 32,2 tok/s Code (kalte NVMe)' }
+      : { en: '66.8 to 68.0 tok/s prose · 50.3 tok/s code', de: '66,8 bis 68,0 tok/s Prosa · 50,3 tok/s Code' },
+    prefillOrTtft: is16
+      ? { en: '2,379 tok/s prefill @ 32K · 60x prefix cache', de: '2.379 tok/s Einlesen @ 32K · 60x Prefix-Cache' }
+      : { en: '1,742 tok/s prefill @ 32K · 48.4 tok/s @ 60K', de: '1.742 tok/s Einlesen @ 32K · 48,4 tok/s @ 60K' },
     contextCeiling: {
-      en: is16 ? '64K context' : '64K to 256K context',
-      de: is16 ? '64K Kontext' : '64K bis 256K Kontext',
+      en: is16 ? '64K on 16 GB RAM (128K full RAM: 4/4 @ 120K)' : '64K (IQ2_S 4/4) · 256K via IQ3_S (4/4 @ 241K!)',
+      de: is16 ? '64K bei 16 GB RAM (128K ab 32 GB RAM: 4/4 @ 120K)' : '64K (IQ2_S 4/4) · 256K mit IQ3_S (4/4 @ 241K!)',
     },
     memoryBehavior: is16
-      ? { en: '8 GB VRAM + 16 GB RAM + fast NVMe streaming', de: '8 GB VRAM + 16 GB RAM + schnelles NVMe-Streaming' }
-      : { en: '8 GB VRAM + 24 to 32 GB RAM (31.7 GiB model fits RAM)', de: '8 GB VRAM + 24 bis 32 GB RAM (31,7 GiB Modell passt in RAM)' },
+      ? { en: '8 GB VRAM + 16 GB RAM + cold NVMe (0% page cache)', de: '8 GB VRAM + 16 GB RAM + kalte NVMe (0 % Page-Cache)' }
+      : { en: '8 GB VRAM + 24 to 32 GB RAM (68.0 tok/s verified at 24 GB RAM budget)', de: '8 GB VRAM + 24 bis 32 GB RAM (68,0 tok/s bei 24-GB-RAM-Budget gemessen)' },
     qualityAnchor: {
-      en: '96.3% HumanEval · 98.9% AIME 2024 · 9/9 256K Multi-Hop',
-      de: '96,3 % HumanEval · 98,9 % AIME 2024 · 9/9 256K Multi-Hop',
+      en: '96.3% HumanEval · 98.9% AIME 2024 · 10/10 8 GB HE parity',
+      de: '96,3 % HumanEval · 98,9 % AIME 2024 · 10/10 8-GB-HE-Parität',
     },
     verdict: is16
       ? {
-          en: 'On 8 GB VRAM + 16 GB RAM with a fast NVMe SSD, Strata streams cold experts cleanly above reading speed for solo sessions. Upgrading to 32 GB RAM keeps IQ2_S resident in memory and roughly doubles throughput.',
-          de: 'Auf 8 GB VRAM + 16 GB RAM mit schneller NVMe-SSD streamt Strata kalte Experten sauber über Lesegeschwindigkeit. Mit 32 GB RAM passt IQ2_S komplett in den Arbeitsspeicher und verdoppelt das Tempo in etwa.',
+          en: 'Measured on a physical 8 GB RTX 3070 Ti with --ram-budget-gib 12 and cold NVMe streaming: Strata Compact holds 31.9 to 32.2 tok/s (2,379 tok/s prefill), 10x+ faster than dense 30B on 8 GB. Upgrading to 24 to 32 GB RAM doubles throughput to 67 to 68 tok/s with IQ2_S.',
+          de: 'Gemessen auf einer 8-GB-RTX-3070-Ti mit --ram-budget-gib 12 und kaltem NVMe-Streaming: Strata Compact hält 31,9 bis 32,2 tok/s (2.379 tok/s Einlesen), über 10x schneller als 30B-Dense auf 8 GB. Mit 24 bis 32 GB RAM verdoppelt IQ2_S das Tempo auf 67 bis 68 tok/s.',
         }
       : {
-          en: 'Strongest 95B solo option on an 8 GB GPU paired with 32 GB RAM. Because 32 of 40 layers use fixed-size state instead of a growing KV cache, long threads still fit cleanly.',
-          de: 'Stärkste 95B-Option auf einer 8-GB-GPU mit 32 GB RAM. Weil 32 der 40 Layer einen festen Zustand statt eines wachsenden KV-Caches nutzen, passen selbst lange Threads sauber hinein.',
+          en: 'Measured on a physical 8 GB RTX 3070 Ti: Strata IQ2_S hits 66.8 to 68.0 tok/s prose and 50.3 tok/s code (15x to 20x faster than dense 30B on 8 GB). Need 256K context? Strata IQ3_S passed 4/4 needles at 241K (25.9 tok/s) and 10/10 HumanEval parity on the same 8 GB card.',
+          de: 'Gemessen auf einer 8-GB-RTX-3070-Ti: Strata IQ2_S erreicht 66,8 bis 68,0 tok/s Prosa und 50,3 tok/s Code (15x bis 20x schneller als 30B-Dense auf 8 GB). Für 256K Kontext bestand Strata IQ3_S 4/4 Fakten bei 241K (25,9 tok/s) und 10/10 HumanEval auf derselben 8-GB-Karte.',
         },
     command: is16
       ? `STRATA_ENGINE_STALL_S=0 strata launch --family nemochonk --model Compact --context 64k --ram-budget-gib 12`
       : `STRATA_ENGINE_STALL_S=0 strata launch --family nemochonk --model GSQ-RCO-IQ2_S --context 64k --mtp on`,
     commandNotes: {
-      en: 'STRATA_ENGINE_STALL_S=0 prevents the 90s watchdog during huge cold prefills. For 256K context on 32 GB+ RAM, swap to --model GSQ-RCO-IQ3_S --context 256k.',
-      de: 'STRATA_ENGINE_STALL_S=0 verhindert den 90-Sekunden-Watchdog bei sehr langen Eingaben. Für 256K Kontext bei 32 GB+ RAM nimm --model GSQ-RCO-IQ3_S --context 256k.',
+      en: 'STRATA_ENGINE_STALL_S=0 prevents the 90s watchdog during huge cold prefills. For 256K context on 8 GB + 32 GB+ RAM, swap to --model GSQ-RCO-IQ3_S --context 256k (measured 45.7 prose, 39.0 code, 4/4 @ 241K).',
+      de: 'STRATA_ENGINE_STALL_S=0 verhindert den 90-Sekunden-Watchdog bei sehr langen Eingaben. Für 256K Kontext bei 32 GB+ RAM nimm --model GSQ-RCO-IQ3_S --context 256k (45,7 Prosa, 39,0 Code, 4/4 @ 241K gemessen).',
     },
     harnessPairing: {
       en: 'Best with C=1 single-session OpenClaw, Pi, or OpenCode. Keep parallel subagents off (Strata uses PARALLEL_MAX=1).',
@@ -532,33 +550,33 @@ function optMistralStrata8GB(ramGb: number): StackOption {
 function optGlimmerLlama8GB(): StackOption {
   return {
     id: 'glimmer-llama-8gb',
-    roleLabel: { en: 'Dense 30B Fallback on 8 GB (Low RAM)', de: '30B-Dense-Fallback auf 8 GB (wenig RAM)' },
+    roleLabel: { en: 'Vision-Capable 30B Dense on 8 GB (CPU-FFN Bound)', de: 'Vision-fähiges 30B-Dense auf 8 GB (CPU-gebremst)' },
     modelName: 'Muse Glimmer 1.5 30B',
     modelLicense: 'Apache 2.0',
-    quantPack: 'GSQ-RCO-IQ2_XS (7.72 GiB GPU + q8_0 KV)',
-    engine: ENGINES.llamacpp,
-    evidence: 'architecture_fit',
+    quantPack: 'Strata GSQ-RCO-IQ2_XS (7.27 GiB VRAM + 11-layer CPU FFN)',
+    engine: ENGINES.strata,
+    evidence: 'measured',
     evidenceNote: {
-      en: 'Tight 8 GB fit via llama.cpp -fit on (physical 10 GB RTX 3080 measured at 70.4 tok/s)',
-      de: 'Knapper 8-GB-Fit über llama.cpp -fit on (echte 10-GB-RTX-3080 bei 70,4 tok/s gemessen)',
+      en: 'Measured on physical 8 GB RTX 3070 Ti (64K fit, 7.27 GiB VRAM; 10 GB RTX 3080 jumps 18x to 70.4 tok/s)',
+      de: 'Gemessen auf 8-GB-RTX-3070-Ti (64K Fit, 7,27 GiB VRAM; ab 10 GB RTX 3080 Sprung um 18x auf 70,4 tok/s)',
     },
-    decodeSpeed: { en: '~15 to 22 tok/s decode', de: '~15 bis 22 tok/s Schreiben' },
-    prefillOrTtft: { en: '~800 to 1,000 tok/s prefill @ 16K', de: '~800 bis 1.000 tok/s Einlesen bei 16K' },
-    contextCeiling: { en: '32K context', de: '32K Kontext' },
-    memoryBehavior: { en: '~8 GB VRAM + minimal host RAM (~11 GB total)', de: '~8 GB VRAM + kaum System-RAM (~11 GB gesamt)' },
-    qualityAnchor: { en: '97.6% HumanEval · 74.1% DeepSWE ref · 1.3% injection risk', de: '97,6 % HumanEval · 74,1 % DeepSWE Ref · 1,3 % Injection-Risiko' },
+    decodeSpeed: { en: '4.0 tok/s prose · 2.2 tok/s code (CPU-FFN bound)', de: '4,0 tok/s Prosa · 2,2 tok/s Code (CPU-FFN-gebremst)' },
+    prefillOrTtft: { en: '10.1 tok/s prefill @ 2K (hybrid 11-layer CPU+GPU)', de: '10,1 tok/s Einlesen @ 2K (11 Layer auf CPU)' },
+    contextCeiling: { en: '64K context (7.27 GiB peak VRAM)', de: '64K Kontext (7,27 GiB Peak-VRAM)' },
+    memoryBehavior: { en: '7.27 GiB VRAM + 11 FFN layers on CPU (use MoE for speed!)', de: '7,27 GiB VRAM + 11 FFN-Layer auf CPU (für Tempo lieber MoE!)' },
+    qualityAnchor: { en: '97.6% HumanEval · native Vision · 1.3% injection risk', de: '97,6 % HumanEval · natives Vision · 1,3 % Injection-Risiko' },
     verdict: {
-      en: 'Usable fallback when you want Apache 2.0 dense coding quality (68% leaner output tokens than Qwen 4) on 8 GB VRAM + 16 GB RAM with minimal RAM footprint, though 10 to 12 GB VRAM is where Glimmer truly wakes up.',
-      de: 'Saubere Option, wenn du Apache-2.0-Coding-Qualität (68 % weniger Output-Tokens als Qwen 4) auf 8 GB VRAM + 16 GB RAM brauchst. Richtig schnell wird Glimmer 1.5 aber erst ab 10 bis 12 GB VRAM.',
+      en: 'Honest 8 GB lab measurement: because dense 30B spills 11 FFN layers to CPU on an 8 GB RTX 3070 Ti, it runs at 2.2 to 4.0 tok/s. Usable for occasional private Vision/screenshot checks, but for daily coding or chat on 8 GB pick sparse MoE Qwen 4 (97 tok/s) or Mistral 5 Nano (46 to 68 tok/s).',
+      de: 'Ehrlicher 8-GB-Messwert: Weil 30B-Dense auf einer 8-GB-RTX-3070-Ti 11 FFN-Layer auf die CPU auslagert, fällt das Tempo auf 2,2 bis 4,0 tok/s. Brauchbar für gelegentliche private Vision-Checks; für Alltag und Coding auf 8 GB lieber Qwen 4 (97 tok/s) oder Mistral 5 Nano (46 bis 68 tok/s) nehmen.',
     },
-    command: `llama-server -m ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf \\\n  --ctx-size 32768 -fa on -ctk q8_0 -ctv q8_0 -fit on --cache-ram 2048 \\\n  --host 127.0.0.1 --port 8080`,
+    command: `strata launch --family glimmer --model GSQ-RCO-IQ2_XS --context 64k --kv q8_0 --draft off --vision off`,
     commandNotes: {
-      en: 'For light 2-slot agent side-calls, add --parallel 2 and drop --ctx-size to 16384 per slot.',
-      de: 'Für leichte Nebenanfragen kannst du --parallel 2 ergänzen und --ctx-size auf 16384 pro Slot reduzieren.',
+      en: 'Upgrading from 8 GB to 10 GB VRAM (RTX 3080) puts 100% of weights on GPU and jumps speed 18x to 70.4 tok/s.',
+      de: 'Der Sprung von 8 GB auf 10 GB VRAM (RTX 3080) legt 100 % der Gewichte ins VRAM und steigert das Tempo um das 18-Fache auf 70,4 tok/s.',
     },
     harnessPairing: {
-      en: 'Vanilla Pi (<1K prompt) to preserve context budget inside 32K.',
-      de: 'Vanilla Pi (<1K System-Prompt), damit innerhalb von 32K genug Platz für deinen Code bleibt.',
+      en: 'Occasional private Vision checks only on 8 GB; use Qwen 4 or Mistral 5 Nano for interactive Pi / OpenCode coding.',
+      de: 'Auf 8 GB nur für gelegentliche Vision-Checks; für interaktives Coding mit Pi / OpenCode besser Qwen 4 oder Mistral 5 Nano nutzen.',
     },
   };
 }
@@ -618,31 +636,34 @@ function optQwen4BasaltBlackwell(vramGb: number, multi: boolean): StackOption {
     modelLicense: 'Apache 2.0',
     quantPack: 'Basalt STQ-4.000bpw + native nvfp4 KV',
     engine: ENGINES.basalt,
-    evidence: is16 ? 'measured' : 'verified_ref',
+    evidence: 'measured',
     evidenceNote: {
       en: is16
-        ? 'Measured on physical 16 GB RTX 5080 (32 GB RAM)'
-        : 'Verified Basalt 12 GB Blackwell ref (RTX 5070 Ti Laptop: 161 to 404 tok/s; physical 5080 measured 438.9 tok/s C=4)',
+        ? 'Measured on physical 16 GB RTX 5080 (32 GB RAM, 12/12 needles)'
+        : 'Measured on physical 12 GB RTX 5070 (32 GB RAM, Gen4 x16, 12/12 needles)',
       de: is16
-        ? 'Gemessen auf echter 16-GB-RTX-5080 (32 GB RAM)'
-        : 'Geprüfte Basalt-12-GB-Blackwell-Ref (RTX 5070 Ti Laptop: 161 bis 404 tok/s; echte 5080 gemessen 438,9 tok/s C=4)',
+        ? 'Gemessen auf 16-GB-RTX-5080 (32 GB RAM, 12/12 Fakten)'
+        : 'Gemessen auf 12-GB-RTX-5070 (32 GB RAM, Gen4 x16, 12/12 Fakten)',
     },
     decodeSpeed: is16
       ? { en: multi ? '438.9 tok/s agg (C=4)' : '512.1 tok/s (C=1)', de: multi ? '438,9 tok/s gesamt (C=4)' : '512,1 tok/s (C=1)' }
-      : { en: multi ? '~220 to 320 tok/s agg (C=4)' : '161 to 404 tok/s (C=1 ref)', de: multi ? '~220 bis 320 tok/s gesamt (C=4)' : '161 bis 404 tok/s (C=1 Ref)' },
+      : { en: multi ? '316.0 tok/s agg (C=4) · 306.1 (C=2)' : '275.2 tok/s (C=1) · 306.1 (C=2)', de: multi ? '316,0 tok/s gesamt (C=4) · 306,1 (C=2)' : '275,2 tok/s (C=1) · 306,1 (C=2)' },
     perStreamSpeed: multi
-      ? { en: is16 ? '162.1 tok/s per stream @ C=4' : '80 to 114 tok/s per stream @ C=4', de: is16 ? '162,1 tok/s pro Stream bei C=4' : '80 bis 114 tok/s pro Stream bei C=4' }
+      ? { en: is16 ? '162.1 tok/s per stream @ C=4' : '100.0 tok/s/stream (C=4) · 165.1/s (C=2)', de: is16 ? '162,1 tok/s pro Stream bei C=4' : '100,0 tok/s pro Stream (C=4) · 165,1/s (C=2)' }
       : undefined,
     prefillOrTtft: {
-      en: is16 ? '0.35s to 0.75s warm TTFT' : '0.33s to 0.71s warm TTFT',
-      de: is16 ? '0,35 s bis 0,75 s warme TTFT' : '0,33 s bis 0,71 s warme TTFT',
+      en: is16 ? '0.35s to 0.75s warm TTFT' : '0.29s (C=2, 20x) / 0.65s (C=4, 14x) warm TTFT',
+      de: is16 ? '0,35 s bis 0,75 s warme TTFT' : '0,29 s (C=2, 20x) / 0,65 s (C=4, 14x) warme TTFT',
     },
     contextCeiling: { en: '4x64K or 2x128K (262K agg, 12/12 needles)', de: '4x64K oder 2x128K (262K gesamt, 12/12 Fakten)' },
-    memoryBehavior: { en: 'Fits cleanly in 32 GB RAM (--resident-budget-gib 20)', de: 'Passt sauber in 32 GB RAM (--resident-budget-gib 20)' },
+    memoryBehavior: {
+      en: is16 ? 'Fits cleanly in 32 GB RAM (--resident-budget-gib 20)' : '11.2 GiB VRAM · 14 to 22 MB/s disk · fits 32 GB RAM',
+      de: is16 ? 'Passt sauber in 32 GB RAM (--resident-budget-gib 20)' : '11,2 GiB VRAM · 14 bis 22 MB/s Disk · passt in 32 GB RAM',
+    },
     qualityAnchor: { en: 'KL 0.063 · 100% 12/12 needles @ 206K live', de: 'KL 0,063 · 100 % 12/12 Fakten bei 206K live' },
     verdict: {
-      en: 'Blackwell sm_120 Tensor Cores + native nvfp4 KV make Basalt 2.1x to 2.9x faster than NInfer on Qwen 4. Ideal for instant subagent bursts, cron automation, and Paperclip worker pools.',
-      de: 'Blackwell-sm_120-Tensor-Cores plus nativer nvfp4-KV-Cache machen Basalt 2,1x bis 2,9x schneller als NInfer auf Qwen 4. Perfekt für schnelle Subagents, Automatisierung und Paperclip-Worker.',
+      en: 'Blackwell sm_120 Tensor Cores + native nvfp4 KV make Basalt 1.9x to 2.9x faster than NInfer on Qwen 4 (316 tok/s on 12 GB RTX 5070, 439 tok/s on 16 GB RTX 5080). Ideal for instant subagent bursts, cron automation, and Paperclip worker pools.',
+      de: 'Blackwell-sm_120-Tensor-Cores plus nativer nvfp4-KV-Cache machen Basalt 1,9x bis 2,9x schneller als NInfer auf Qwen 4 (316 tok/s auf 12-GB-RTX-5070, 439 tok/s auf 16-GB-RTX-5080). Perfekt für schnelle Subagents, Automatisierung und Paperclip-Worker.',
     },
     command: `basalt serve ~/models/Qwen4-35B-A3B-STQ-4.000bpw-24GB.basalt \\\n  --host 127.0.0.1 --port 8080 \\\n  --max-context ${multi ? '65536 --max-running 4' : '131072 --max-running 2'} \\\n  --kv nvfp4 --resident-budget-gib 20`,
     commandNotes: {
@@ -702,25 +723,33 @@ function optGlimmer12GBSingle(arch: string): StackOption {
     evidence: 'measured',
     evidenceNote: {
       en: isBw
-        ? 'Measured on physical 12 GB RTX 5070 (114.8 tok/s 4K · 139.2 agg C=2) & physical 12 GB RTX 3080 Ti (152.8 code)'
-        : 'Measured on physical 12 GB RTX 3080 Ti (4/4 PASS @ 242K) & physical 12 GB RTX 4070 Ti',
+        ? 'Measured on physical 12 GB RTX 5070 (147.1 code · 100.4 @ 242K · 162x cache · 4/4 PASS)'
+        : 'Measured on physical 12 GB RTX 3080 Ti (152.8 code · 96.0 @ 242K · 4/4 PASS) & RTX 4070 Ti',
       de: isBw
-        ? 'Gemessen auf echter 12-GB-RTX-5070 (114,8 tok/s 4K · 139,2 gesamt C=2) & echter RTX 3080 Ti (152,8 Code)'
-        : 'Gemessen auf echter 12-GB-RTX-3080-Ti (4/4 bestanden @ 242K) & echter RTX 4070 Ti',
+        ? 'Gemessen auf 12-GB-RTX-5070 (147,1 Code · 100,4 @ 242K · 162x Cache · 4/4 bestanden)'
+        : 'Gemessen auf 12-GB-RTX-3080-Ti (152,8 Code · 96,0 @ 242K · 4/4 bestanden) & RTX 4070 Ti',
     },
-    decodeSpeed: { en: '115 to 153 tok/s code · 96.0 tok/s @ 242K', de: '115 bis 153 tok/s Code · 96,0 tok/s @ 242K' },
-    prefillOrTtft: { en: '1,057 tok/s prefill · 0.27s to 0.39s warm TTFT', de: '1.057 tok/s Einlesen · 0,27 s bis 0,39 s warme TTFT' },
-    contextCeiling: { en: '256K context (4/4 needle @ 242K)', de: '256K Kontext (4/4 Fakten @ 242K)' },
-    memoryBehavior: { en: '11.4 GiB VRAM · 0 MB/s disk · 16 GB RAM enough', de: '11,4 GiB VRAM · 0 MB/s Disk · 16 GB RAM reichen' },
+    decodeSpeed: isBw
+      ? { en: '147.1 tok/s code · 100.4 tok/s @ 242K', de: '147,1 tok/s Code · 100,4 tok/s @ 242K' }
+      : { en: '152.8 tok/s code · 96.0 tok/s @ 242K', de: '152,8 tok/s Code · 96,0 tok/s @ 242K' },
+    prefillOrTtft: isBw
+      ? { en: '1,347 tok/s prefill · 0.32s warm TTFT (162x cache)', de: '1.347 tok/s Einlesen · 0,32 s warme TTFT (162x Cache)' }
+      : { en: '1,057 tok/s prefill · 0.27s to 0.39s warm TTFT', de: '1.057 tok/s Einlesen · 0,27 s bis 0,39 s warme TTFT' },
+    contextCeiling: { en: '256K context (4/4 needle @ 241K to 242K)', de: '256K Kontext (4/4 Fakten @ 241K bis 242K)' },
+    memoryBehavior: { en: '11.3 to 11.4 GiB VRAM · 0 MB/s disk · 16 GB RAM enough', de: '11,3 bis 11,4 GiB VRAM · 0 MB/s Disk · 16 GB RAM reichen' },
     qualityAnchor: { en: '97.6% HumanEval · 74.1% DeepSWE ref · 1.3% injection', de: '97,6 % HumanEval · 74,1 % DeepSWE Ref · 1,3 % Injection-Risiko' },
     verdict: {
-      en: '100% VRAM-resident dense 30B with DFlash-2 drafting, 68% leaner output tokens than Qwen 4, and 5x lower prompt-injection risk. Dodges the 64 GB DDR5 RAM tax completely and stays unaffected by PCIe Gen3.',
-      de: 'Komplett im VRAM liegendes 30B-Dense-Modell mit DFlash-2, 68 % weniger Output-Tokens als Qwen 4 und 5x geringerem Prompt-Injection-Risiko. Spart das teure 64-GB-RAM-Upgrade komplett und läuft auch auf PCIe Gen3 voll aus.',
+      en: '100% VRAM-resident dense 30B with DFlash-2 drafting, 68% leaner output tokens than Qwen 4, and 5x lower prompt-injection risk. Beats Strata by 4.9x to 8.7x at 242K depth and dodges the 64 GB RAM tax completely.',
+      de: 'Komplett im VRAM liegendes 30B-Dense-Modell mit DFlash-2, 68 % weniger Output-Tokens als Qwen 4 und 5x geringerem Prompt-Injection-Risiko. Schlägt Strata bei 242K Tiefe um 4,9x bis 8,7x und spart das 64-GB-RAM-Upgrade komplett.',
     },
     command: `ninfer-serve ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 262144 --kv-dtype sk4v4 --max-concurrency 1 \\\n  --embedding-residency host --spec dflash2`,
     commandNotes: {
-      en: 'Want higher quality (98.2% HE) at the cost of DFlash-2? Switch to GSQ-RCO-IQ3_XXS with --spec none (52 to 68 tok/s up to 256K).',
-      de: 'Für maximale Qualität (98,2 % HE) ohne DFlash-2 einfach auf GSQ-RCO-IQ3_XXS mit --spec none wechseln (52 bis 68 tok/s bis 256K).',
+      en: isBw
+        ? 'Need 512K solo context & 99.4% HE on 12 GB Blackwell? Basalt STQ 3.00 (--spec 0 --kv int8 --kv-resident auto) fits 512K in 11.30 GiB VRAM (2,829 tok/s prefill, 4/4 @ 482K).'
+        : 'Want higher quality (98.2% HE) at the cost of DFlash-2? Switch to GSQ-RCO-IQ3_XXS with --spec none (52 to 68 tok/s up to 256K).',
+      de: isBw
+        ? 'Brauchst du 512K Solo-Kontext & 99,4 % HE auf 12 GB Blackwell? Basalt STQ 3.00 (--spec 0 --kv int8 --kv-resident auto) passt mit 512K in 11,30 GiB VRAM (2.829 tok/s Prefill, 4/4 @ 482K).'
+        : 'Für maximale Qualität (98,2 % HE) ohne DFlash-2 einfach auf GSQ-RCO-IQ3_XXS mit --spec none wechseln (52 bis 68 tok/s bis 256K).',
     },
     harnessPairing: {
       en: 'Vanilla Pi or Oh My Pi (Hashline) + Gondolin micro-VM. For C=2 /advisor mode, keep concurrency=2 at 64K.',
@@ -867,35 +896,35 @@ function optMistral12GBMulti(ramGb: number, pcieGen: string): StackOption {
   };
 }
 
-function optMistral12GBSingle(ramGb: number, arch: string): StackOption {
+function optMistral12GBSingle(ramGb: number, _arch: string): StackOption {
   const is16 = ramGb <= 16;
   const has64 = ramGb >= 64;
-  if (has64 && arch === 'blackwell') {
+  if (has64) {
     return {
-      id: 'mistral-12gb-single-bw-64',
-      roleLabel: { en: '100% Lossless MXFP4 on 12 GB + 64 GB RAM', de: '100 % verlustfreies MXFP4 auf 12 GB + 64 GB RAM' },
+      id: 'mistral-12gb-single-ninfer-64',
+      roleLabel: { en: '100% Lossless MXFP4 256K on 12 GB + 64 GB RAM', de: '100 % verlustfreies MXFP4 (256K) auf 12 GB + 64 GB RAM' },
       modelName: 'Mistral 5 Nano (95B-A7B)',
       modelLicense: 'Mistral 5 Open-Weight',
-      quantPack: 'Native MXFP4 (lossless, 55.2 GiB, FP8 KV)',
-      engine: ENGINES.basalt,
+      quantPack: 'Native MXFP4 (lossless, 61.1 GB, FP8 KV)',
+      engine: ENGINES.ninfer,
       evidence: 'measured',
       evidenceNote: {
-        en: 'Measured on 12 GB Blackwell + 64 GB RAM (also verified via Strata 104 tok/s)',
-        de: 'Gemessen auf 12 GB Blackwell + 64 GB RAM (zusätzlich Strata 104 tok/s geprüft)',
+        en: 'Measured on physical 12 GB RTX 3060 + 64 GB RAM (4/4 PASS @ 241K · 30 tok/s even on cold NVMe)',
+        de: 'Gemessen auf 12-GB-RTX-3060 + 64 GB RAM (4/4 bestanden @ 241K · 30 tok/s sogar von kalter NVMe)',
       },
-      decodeSpeed: { en: '90 to 130 tok/s (lossless C=1)', de: '90 bis 130 tok/s (verlustfrei C=1)' },
-      prefillOrTtft: { en: '2,600+ tok/s prefill · 70x+ prefix cache', de: '2.600+ tok/s Einlesen · 70x+ Prefix-Cache' },
-      contextCeiling: { en: '256K to 512K context', de: '256K bis 512K Kontext' },
-      memoryBehavior: { en: '100% RAM + VRAM resident (0 NVMe spill)', de: '100 % in RAM + VRAM (0 NVMe-Spill)' },
+      decodeSpeed: { en: '43.4 -> 35.2 tok/s lossless (256K)', de: '43,4 -> 35,2 tok/s verlustfrei (256K)' },
+      prefillOrTtft: { en: '1,419 tok/s prefill @ 32K · 44x prefix cache', de: '1.419 tok/s Einlesen @ 32K · 44x Prefix-Cache' },
+      contextCeiling: { en: '256K context (4/4 needle PASS @ 241K)', de: '256K Kontext (4/4 Fakten bestanden @ 241K)' },
+      memoryBehavior: { en: '100% RAM + VRAM resident (0 MB/s NVMe spill)', de: '100 % in RAM + VRAM (0 MB/s NVMe-Spill)' },
       qualityAnchor: { en: 'KL 0.0000 (bit-exact) · 97.6% HE · 97.8% AIME', de: 'KL 0,0000 (bitgenau) · 97,6 % HE · 97,8 % AIME' },
       verdict: {
-        en: 'With 64 GB System RAM, the full 55 GB native MXFP4 model stays in RAM with zero SSD bottleneck. Basalt on RTX 5070 runs it at 90 to 130 tok/s with huge context.',
-        de: 'Mit 64 GB System-RAM bleibt das komplette 55-GB-Originalmodell (MXFP4) ohne SSD-Bremse im Speicher. Auf einer RTX 5070 läuft es in Basalt mit 90 bis 130 tok/s inklusive langem Kontext.',
+        en: 'Measured on a physical 12 GB RTX 3060 + 64 GB RAM: the full lossless MXFP4 model stays 100% in memory with zero SSD spill, holding 43.4 to 35.2 tok/s all the way to 241K (4/4 needles). Faster 12 GB cards (4070 Ti / 5070) scale higher still.',
+        de: 'Gemessen auf einer 12-GB-RTX-3060 + 64 GB RAM: Das komplette verlustfreie MXFP4-Modell bleibt ohne SSD-Spill im Speicher und hält 43,4 bis 35,2 tok/s bis 241K (4/4 Fakten). Schnellere 12-GB-Karten (4070 Ti / 5070) legen noch deutlich drauf.',
       },
-      command: `basalt serve ~/models/Mistral-5-Nano-Preview-MXFP4.basalt \\\n  --host 127.0.0.1 --port 8080 --kv fp8 --spec 8 --max-context 262144`,
+      command: `ninfer-serve ~/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 262144 --max-concurrency 1 --kv-dtype fp8`,
       commandNotes: {
-        en: 'For multi-stream C=4 on the same box, add --max-running 4 --max-context 131072 or switch to NInfer STQ-2.5bit (160 tok/s agg).',
-        de: 'Für Multi-Stream C=4 einfach --max-running 4 --max-context 131072 ergänzen oder NInfer STQ-2.5bit (160 tok/s gesamt) nutzen.',
+        en: 'Want faster C=1 burst (61 to 71 tok/s) at 64K? Use Strata IQ2_S. For multi-stream C=4 on 64 GB RAM, switch to NInfer STQ-2.5bit (--max-concurrency 4).',
+        de: 'Für schnelleres C=1-Tempo (61 bis 71 tok/s) bei 64K nimm Strata IQ2_S. Für Multi-Stream C=4 ab 64 GB RAM wechsle zu NInfer STQ-2.5bit (--max-concurrency 4).',
       },
       harnessPairing: {
         en: 'Pi, OpenCode, or single-session OpenClaw / Hermes inside OpenShell.',
@@ -906,51 +935,51 @@ function optMistral12GBSingle(ramGb: number, arch: string): StackOption {
   return {
     id: `mistral-12gb-single-strata-${is16 ? '16' : '32'}`,
     roleLabel: is16
-      ? { en: '12 GB + 16 GB RAM Cold-NVMe Champ', de: '12 GB + 16 GB RAM Cold-NVMe-Sieger' }
-      : { en: 'Fastest Single-Stream Mistral 5 Nano on 12 GB (512K Ctx!)', de: 'Schnellstes Single-Stream Mistral 5 Nano auf 12 GB (512K!)' },
+      ? { en: '12 GB + 16 GB RAM Cold-NVMe Winner', de: '12 GB + 16 GB RAM Cold-NVMe-Sieger' }
+      : { en: 'Fastest Single-Stream Mistral 5 Nano on 12 GB + 32 GB RAM', de: 'Schnellstes Single-Stream Mistral 5 Nano auf 12 GB + 32 GB RAM' },
     modelName: 'Mistral 5 Nano (95B-A7B)',
     modelLicense: 'Mistral 5 Open-Weight',
-    quantPack: is16 ? 'Strata 0.2.42 GSQ-RCO-IQ3_S (37.2 GiB, --ram-budget-gib 12)' : 'Strata 0.2.42 GSQ-RCO-IQ2_S (31.7 GiB) or Compact (512K)',
+    quantPack: is16 ? 'Strata 0.2.44 GSQ-RCO-IQ3_S (37.2 GiB, --ram-budget-gib 12)' : 'Strata 0.2.44 GSQ-RCO-IQ2_S (31.7 GiB, DMTP5)',
     engine: ENGINES.strata,
-    evidence: 'architecture_fit',
+    evidence: 'measured',
     evidenceNote: {
       en: is16
-        ? 'Architecture fit for 12 GB GPU + 16 GB RAM + NVMe (Strata --ram-budget-gib 12 keeps OS responsive)'
-        : 'Architecture fit for 12 GB GPU + 32 GB RAM (for multi-stream, physical 12 GB cards measured 95.3 tok/s on NInfer)',
+        ? 'Measured on physical 12 GB RTX 5070 (--ram-budget-gib 12 for 16 GB RAM + cold NVMe, 64x cache)'
+        : 'Measured on physical 12 GB RTX 5070 + 32 GB RAM (71.3 @ 2K · 4/4 PASS @ 60K)',
       de: is16
-        ? 'Architektur-Fit für 12 GB GPU + 16 GB RAM + NVMe (Strata --ram-budget-gib 12 hält das System flüssig)'
-        : 'Architektur-Fit für 12 GB GPU + 32 GB RAM (im Multi-Stream auf echten 12-GB-Karten mit NInfer 95,3 tok/s gemessen)',
+        ? 'Gemessen auf 12-GB-RTX-5070 (--ram-budget-gib 12 für 16 GB RAM + kalte NVMe, 64x Cache)'
+        : 'Gemessen auf 12-GB-RTX-5070 + 32 GB RAM (71,3 @ 2K · 4/4 bestanden @ 60K)',
     },
     decodeSpeed: is16
-      ? { en: '~60 to 85 tok/s (NVMe streaming)', de: '~60 bis 85 tok/s (NVMe-Streaming)' }
-      : { en: '~80 to 105 tok/s (C=1)', de: '~80 bis 105 tok/s (C=1)' },
-    prefillOrTtft: { en: '~2,000 to 2,500 tok/s prefill @ 32K', de: '~2.000 bis 2.500 tok/s Einlesen bei 32K' },
-    contextCeiling: is16
-      ? { en: '64K to 128K context', de: '64K bis 128K Kontext' }
-      : { en: '128K to 512K context', de: '128K bis 512K Kontext' },
+      ? { en: '49.6 tok/s prose · 43.0 tok/s code (cold NVMe)', de: '49,6 tok/s Prosa · 43,0 tok/s Code (kalte NVMe)' }
+      : { en: '71.3 tok/s @ 2K · 60.8 prose · 52.4 code', de: '71,3 tok/s @ 2K · 60,8 Prosa · 52,4 Code' },
+    prefillOrTtft: is16
+      ? { en: '2,075 tok/s prefill @ 32K · 0.23s warm TTFT (64x)', de: '2.075 tok/s Einlesen @ 32K · 0,23 s warme TTFT (64x)' }
+      : { en: '2,259 tok/s prefill @ 32K · 55.8 tok/s @ 60K', de: '2.259 tok/s Einlesen @ 32K · 55,8 tok/s @ 60K' },
+    contextCeiling: { en: '64K context (4/4 needle PASS @ 60K)', de: '64K Kontext (4/4 Fakten bestanden @ 60K)' },
     memoryBehavior: is16
-      ? { en: '12 GB VRAM + 16 GB RAM + Gen4 NVMe', de: '12 GB VRAM + 16 GB RAM + Gen4 NVMe' }
+      ? { en: '12 GB VRAM + 16 GB RAM + Gen4 NVMe (cold verified)', de: '12 GB VRAM + 16 GB RAM + Gen4-NVMe (kalt verifiziert)' }
       : { en: '12 GB VRAM + 32 GB RAM (zero swap)', de: '12 GB VRAM + 32 GB RAM (kein Swap)' },
     qualityAnchor: { en: '96.3 to 97.0% HumanEval · 97.8 to 98.9% AIME 2024', de: '96,3 bis 97,0 % HumanEval · 97,8 bis 98,9 % AIME 2024' },
     verdict: is16
       ? {
-          en: 'On 12 GB VRAM with only 16 GB System RAM, setting --ram-budget-gib 12 in Strata 0.2.42 lets Mistral 5 Nano stream overflow experts from a fast NVMe without choking Windows or Linux.',
-          de: 'Auf 12 GB VRAM mit nur 16 GB System-RAM lässt --ram-budget-gib 12 in Strata 0.2.42 Mistral 5 Nano sauber von einer schnellen NVMe streamen, ohne das Betriebssystem einzufrieren.',
+          en: 'Measured on a physical 12 GB RTX 5070 with a strict 16 GB RAM budget: Strata IQ3_S streams overflow experts from NVMe at 49.6 tok/s prose and 43.0 tok/s code without choking the OS.',
+          de: 'Gemessen auf einer 12-GB-RTX-5070 mit strengem 16-GB-RAM-Budget: Strata IQ3_S streamt kalte Experten von der NVMe mit 49,6 tok/s Prosa und 43,0 tok/s Code, ohne das System auszubremsen.',
         }
       : {
-          en: 'Best solo long-context driver on 12 GB + 32 GB RAM with up to 512K context. Switch to NInfer STQ-2.5bit as soon as you run parallel subagents.',
-          de: 'Stärkstes Single-Stream-Setup für langen Kontext auf 12 GB + 32 GB RAM bis 512K Kontext. Sobald parallele Subagents dazukommen, wechsle zu NInfer STQ-2.5bit.',
+          en: 'Measured on a physical 12 GB RTX 5070 + 32 GB RAM: Strata IQ2_S delivers 60.8 to 71.3 tok/s in solo sessions with 4/4 recall at 60K. Switch to NInfer STQ-2.5bit for 128K to 524K multi-agent threads.',
+          de: 'Gemessen auf einer 12-GB-RTX-5070 + 32 GB RAM: Strata IQ2_S liefert 60,8 bis 71,3 tok/s im Einzelbetrieb bei 4/4 Fakten bis 60K. Für 128K bis 524K oder parallele Subagents wechsle zu NInfer STQ-2.5bit.',
         },
     command: is16
-      ? `strata launch --family nemochonk --model GSQ-RCO-IQ3_S --context 64k --ram-budget-gib 12 --mtp on`
-      : `strata launch --family nemochonk --model GSQ-RCO-IQ2_S --context 128k --mtp on`,
+      ? `STRATA_ENGINE_STALL_S=0 strata launch --family nemochonk --model GSQ-RCO-IQ3_S --context 64k --ram-budget-gib 12 --mtp on`
+      : `STRATA_ENGINE_STALL_S=0 strata launch --family nemochonk --model GSQ-RCO-IQ2_S --context 64k --mtp on`,
     commandNotes: {
-      en: 'Need 512K context? Swap to --model Compact --context 512k (81.1 tok/s, 4/4 @ 482K). Single-stream (C=1) only.',
-      de: 'Für volle 512K Kontext nutze --model Compact --context 512k (81,1 tok/s, 4/4 @ 482K). Nur für Single-Stream (C=1).',
+      en: 'Need 128K to 256K+ context or concurrent subagents on 12 GB? Use NInfer STQ-2.5bit (524K agg, 12/12 needles). Strata Compact hit staging OOM at 120K on 12 GB.',
+      de: 'Für 128K bis 256K+ Kontext oder parallele Subagents auf 12 GB nimm NInfer STQ-2.5bit (524K gesamt, 12/12 Fakten). Strata Compact lief auf 12 GB bei 120K ins Staging-OOM.',
     },
     harnessPairing: {
       en: 'Solo Pi / OpenCode / document analysis (no parallel subagents under Strata).',
-      de: 'Solo-Pi, OpenCode oder lange Dokumentenanalyse (unter Strata ohne parallele Subagents).',
+      de: 'Solo-Pi, OpenCode oder Dokumentenanalyse (unter Strata ohne parallele Subagents).',
     },
   };
 }
@@ -960,33 +989,33 @@ function optGlimmer16GBBasalt(multi: boolean): StackOption {
     id: `glimmer-16gb-basalt-${multi ? 'multi' : 'single'}`,
     roleLabel: multi
       ? { en: 'Max Quality (99.4% HE) + 524K Multi-Stream on 16 GB', de: 'Höchste Qualität (99,4 % HE) + 524K Multi-Stream auf 16 GB' }
-      : { en: '#1 16 GB Blackwell Coding & Vision King (512K Ctx)', de: '#1 16-GB-Blackwell Coding- & Vision-Sieger (512K)' },
+      : { en: '#1 16 GB Blackwell Coding & Vision King (407 tok/s, 512K)', de: '#1 16-GB-Blackwell Coding- & Vision-Sieger (407 tok/s, 512K)' },
     modelName: 'Muse Glimmer 1.5 30B',
     modelLicense: 'Apache 2.0',
     quantPack: 'Basalt STQ 3.00bpw-Attn3.50 (9.75 GiB GPU, int8 KV)',
     engine: ENGINES.basalt,
-    evidence: multi ? 'measured' : 'verified_ref',
+    evidence: 'measured',
     evidenceNote: {
       en: multi
         ? 'Measured on physical 16 GB RTX 5080 (4x128K = 524K agg, 12/12 needles)'
-        : 'Measured multi-stream on physical 16 GB RTX 5080 (199.1 tok/s @ 4x128K) + verified Basalt 16 GB RTX 5070 Ti ref (572 tok/s struct)',
+        : 'Measured on physical 16 GB RTX 5080 (406.7 code · 137.3 @ 482K · 4/4 PASS · 99.4% HE)',
       de: multi
-        ? 'Gemessen auf echter 16-GB-RTX-5080 (4x128K = 524K gesamt, 12/12 Fakten)'
-        : 'Multi-Stream auf echter 16-GB-RTX-5080 gemessen (199,1 tok/s @ 4x128K) + geprüfte RTX-5070-Ti-Ref (572 tok/s Code)',
+        ? 'Gemessen auf 16-GB-RTX-5080 (4x128K = 524K gesamt, 12/12 Fakten)'
+        : 'Gemessen auf 16-GB-RTX-5080 (406,7 Code · 137,3 @ 482K · 4/4 bestanden · 99,4 % HE)',
     },
     decodeSpeed: multi
       ? { en: '199.1 tok/s agg (C=4) · 122.0 agg (C=2)', de: '199,1 tok/s gesamt (C=4) · 122,0 gesamt (C=2)' }
-      : { en: '159 to 350+ tok/s (spec=16 · up to 572 struct ref)', de: '159 bis 350+ tok/s (spec=16 · bis 572 Struct Ref)' },
+      : { en: '406.7 tok/s code · 139.2 prose · 137.3 @ 482K!', de: '406,7 tok/s Code · 139,2 Prosa · 137,3 @ 482K!' },
     perStreamSpeed: multi
       ? { en: '54.6 tok/s/stream (C=4) · 64.0/s (C=2)', de: '54,6 tok/s pro Stream (C=4) · 64,0/s (C=2)' }
       : undefined,
     prefillOrTtft: multi
       ? { en: '0.28s to 0.46s warm TTFT (46x cache hit)', de: '0,28 s bis 0,46 s warme TTFT (46x Cache-Treffer)' }
-      : { en: '3,506 tok/s prefill @ 2K · 0.25s warm TTFT (85x)', de: '3.506 tok/s Einlesen @ 2K · 0,25 s warme TTFT (85x)' },
+      : { en: '4,084 tok/s prefill @ 2K · 0.24s warm TTFT (84x)', de: '4.084 tok/s Einlesen @ 2K · 0,24 s warme TTFT (84x)' },
     contextCeiling: multi
       ? { en: '4x128K or 2x256K (524K agg int8 KV!)', de: '4x128K oder 2x256K (524K gesamt int8-KV!)' }
-      : { en: '512K context (4/4 needle PASS @ 483K)', de: '512K Kontext (4/4 Fakten bestanden @ 483K)' },
-    memoryBehavior: { en: '14.9 GiB VRAM · 0 MB/s disk · 16 GB RAM enough', de: '14,9 GiB VRAM · 0 MB/s Disk · 16 GB RAM reichen' },
+      : { en: '512K context (4/4 needle PASS @ 482K)', de: '512K Kontext (4/4 Fakten bestanden @ 482K)' },
+    memoryBehavior: { en: '15.0 GiB VRAM · 0 MB/s disk · 16 GB RAM enough', de: '15,0 GiB VRAM · 0 MB/s Disk · 16 GB RAM reichen' },
     qualityAnchor: { en: '99.4% HumanEval (163/164) · 93.3% AIME · 9/9 Multi-Hop', de: '99,4 % HumanEval (163/164) · 93,3 % AIME · 9/9 Multi-Hop' },
     verdict: {
       en: '16 GB VRAM blows the ceiling off dense 30B: you get our highest Track A accuracy (99.4% HumanEval), 512K to 524K native int8 KV, zero disk spill, and headroom for the ViT-G/14 vision encoder.',
@@ -1152,39 +1181,42 @@ function optMistral16GB(ramGb: number, arch: string, multi: boolean): StackOptio
       : { en: '1M-Context Mistral 5 Nano on 16 GB VRAM', de: '1M-Kontext Mistral 5 Nano auf 16 GB VRAM' },
     modelName: 'Mistral 5 Nano (95B-A7B)',
     modelLicense: 'Mistral 5 Open-Weight',
-    quantPack: multi ? 'OrbitQuant STQ-2.5bit (35.6 GB, FP8 KV)' : 'NInfer-all MXFP4 (lossless 1M) or Strata Compact (89 tok/s)',
+    quantPack: multi ? 'OrbitQuant STQ-2.5bit (35.6 GB, FP8 KV)' : 'NInfer-all MXFP4 (lossless 1M) · or Strata IQ3_S (198 tok/s)',
     engine: ENGINES.ninfer,
     evidence: 'measured',
     evidenceNote: {
       en: multi
         ? 'Measured on physical 16 GB RTX 5080 (STQ-3bit 70.5 tok/s @ 32 GB RAM; STQ-2.5bit 230.5 tok/s @ 64 GB RAM)'
-        : 'Measured on physical 16 GB RTX 5080 (76.7 tok/s lossless MXFP4 C=1)',
+        : 'Measured on physical 16 GB RTX 5080 (104.4 -> 69.0 tok/s lossless 1M, 4/4 @ 965K · Strata IQ3_S 197.5 tok/s)',
       de: multi
-        ? 'Gemessen auf echter 16-GB-RTX-5080 (STQ-3bit 70,5 tok/s @ 32 GB RAM; STQ-2.5bit 230,5 tok/s @ 64 GB RAM)'
-        : 'Gemessen auf echter 16-GB-RTX-5080 (76,7 tok/s verlustfreies MXFP4 C=1)',
+        ? 'Gemessen auf 16-GB-RTX-5080 (STQ-3bit 70,5 tok/s @ 32 GB RAM; STQ-2.5bit 230,5 tok/s @ 64 GB RAM)'
+        : 'Gemessen auf 16-GB-RTX-5080 (104,4 -> 69,0 tok/s verlustfreies 1M, 4/4 @ 965K · Strata IQ3_S 197,5 tok/s)',
     },
     decodeSpeed: multi
       ? { en: '70.5 to 140 tok/s agg (C=4, 32 GB RAM)', de: '70,5 bis 140 tok/s gesamt (C=4, 32 GB RAM)' }
-      : { en: '76.7 tok/s lossless (NInfer) · ~89+ tok/s (Strata)', de: '76,7 tok/s verlustfrei (NInfer) · ~89+ tok/s (Strata)' },
+      : { en: '104.4 -> 69.0 tok/s lossless 1M · 197.5 (Strata IQ3_S)', de: '104,4 -> 69,0 tok/s verlustfrei 1M · 197,5 (Strata IQ3_S)' },
     perStreamSpeed: multi
       ? { en: '26 to 35 tok/s per stream @ C=4', de: '26 bis 35 tok/s pro Stream @ C=4' }
       : undefined,
-    prefillOrTtft: { en: '1,912 to 2,244 tok/s prefill even up to 965K', de: '1.912 bis 2.244 tok/s Einlesen sogar bis 965K' },
+    prefillOrTtft: {
+      en: '5,144 tok/s @ 131K · 4,129 @ 960K (cold NVMe: 6,197 @ 32K!)',
+      de: '5.144 tok/s @ 131K · 4.129 @ 960K (kalte NVMe: 6.197 @ 32K!)',
+    },
     contextCeiling: multi
       ? { en: '4x128K or 2x256K (524K agg)', de: '4x128K oder 2x256K (524K gesamt)' }
-      : { en: '1M context verified (4/4 needle @ 965K!)', de: '1M Kontext verifiziert (4/4 Fakten @ 965K!)' },
+      : { en: '1M context verified (4/4 needle PASS @ 965K at 68.9 tok/s!)', de: '1M Kontext verifiziert (4/4 Fakten @ 965K bei 68,9 tok/s!)' },
     memoryBehavior: { en: '16 GiB VRAM caches extra hot experts (+35 to 50% vs 12 GB)', de: '16 GiB VRAM cachen mehr heiße Experten (+35 bis 50 % vs. 12 GB)' },
     qualityAnchor: { en: '97.6% HumanEval · 97.8% AIME · 100% 965K needle', de: '97,6 % HumanEval · 97,8 % AIME · 100 % 965K Fakten' },
     verdict: {
-      en: '16 GB VRAM fits a full 1M lossless context window on Mistral 5 Nano (verified 4/4 at 965K tokens). For daily work under 256K, capping context to 256K frees ~3.75 GiB VRAM for even more hot experts.',
-      de: 'Auf 16 GB VRAM passt das volle verlustfreie 1M-Kontextfenster von Mistral 5 Nano (4/4 bei 965K Tokens bestanden). Für den Alltag unter 256K solltest du den Kontext auf 256K begrenzen, damit ~3,75 GiB mehr VRAM für heiße Experten bleiben.',
+      en: 'Measured on a physical 16 GB RTX 5080: NInfer runs 100% lossless MXFP4 up to 1M tokens at 104 to 69 tok/s (4/4 PASS @ 965K), and still hits 53.9 tok/s code straight off cold NVMe. For pure C=1 speed under 512K, Strata IQ3_S hit 197.5 tok/s prose / 173.2 code.',
+      de: 'Gemessen auf einer 16-GB-RTX-5080: NInfer fährt 100 % verlustfreies MXFP4 bis 1M Tokens mit 104 bis 69 tok/s (4/4 @ 965K) und schafft selbst von kalter NVMe noch 53,9 tok/s Code. Für maximales C=1-Tempo bis 512K erreichte Strata IQ3_S 197,5 tok/s Prosa / 173,2 Code.',
     },
     command: multi
       ? `ninfer-serve ~/models/NemoChonk-Nano-95B-A7B-OrbitQuant-STQ-2.5bit-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 131072 --max-concurrency 4 --kv-dtype fp8 \\\n  --expert-residency host --expert-host-mib 20480 --expert-locked-mib 0 --host-cache-mib 2048`
-      : `ninfer-serve ~/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 262144 --max-concurrency 1 --kv-dtype fp8`,
+      : `ninfer-serve ~/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 1048576 --max-concurrency 1 --kv-dtype fp8`,
     commandNotes: {
-      en: 'For solo C=1 speed on 16 GB, Strata 0.2.42 GSQ-RCO-IQ3_S hits 89 to 110+ tok/s. For 1M context, set --max-context 1048576.',
-      de: 'Für maximales C=1-Tempo schafft Strata 0.2.42 GSQ-RCO-IQ3_S 89 bis 110+ tok/s. Für 1M Kontext setze --max-context 1048576.',
+      en: 'Want fastest solo C=1 speed? Strata 0.2.44 IQ3_S hit 197.5 tok/s prose / 173.2 code (256K, 4/4 @ 241K), and Strata Compact hit 180.6 tok/s (512K, 5,619 pp @ 32K, 77x cache). Cap --max-context 262144 for daily work to free VRAM for hot experts.',
+      de: 'Für maximales C=1-Tempo schafft Strata 0.2.44 IQ3_S 197,5 tok/s Prosa / 173,2 Code (256K, 4/4 @ 241K) und Strata Compact 180,6 tok/s (512K, 5.619 pp @ 32K, 77x Cache). Im Alltag unter 256K --max-context 262144 setzen für mehr Experten-VRAM.',
     },
     harnessPairing: {
       en: 'Hermes Agent or OpenClaw (NInfer for multi-slot; Strata for solo C=1 only).',

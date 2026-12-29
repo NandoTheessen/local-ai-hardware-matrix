@@ -136,12 +136,19 @@ function downloadBlock(opt: StackOption): { title: { en: string; de: string }; c
   if (eng === 'Strata') {
     if (cmd.includes('--family glimmer')) {
       const quant = cmd.includes('IQ2_XS') ? 'IQ2_XS' : 'IQ3_XXS';
+      const withDraft = !cmd.includes('--draft off');
       return {
         title: {
-          en: `Download Muse Glimmer 1.5 ${quant} GGUF + DFlash-2`,
-          de: `Muse Glimmer 1.5 ${quant} GGUF + DFlash-2 laden`,
+          en: withDraft
+            ? `Download Muse Glimmer 1.5 ${quant} GGUF + DFlash-2`
+            : `Download Muse Glimmer 1.5 ${quant} GGUF`,
+          de: withDraft
+            ? `Muse Glimmer 1.5 ${quant} GGUF + DFlash-2 laden`
+            : `Muse Glimmer 1.5 ${quant} GGUF laden`,
         },
-        cmd: `pip install -U huggingface_hub hf_transfer\nHF_HUB_ENABLE_HF_TRANSFER=1 hf download ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF \\\n  Muse-Glimmer-1.5-30B-GSQ-RCO-${quant}.gguf dflash-Muse-Glimmer-1.5-30B-Q4_K.gguf \\\n  --local-dir ~/.local/share/strata/Strata-data/models/glimmer`,
+        cmd: withDraft
+          ? `pip install -U huggingface_hub hf_transfer\nHF_HUB_ENABLE_HF_TRANSFER=1 hf download ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF \\\n  Muse-Glimmer-1.5-30B-GSQ-RCO-${quant}.gguf dflash-Muse-Glimmer-1.5-30B-Q4_K.gguf \\\n  --local-dir ~/.local/share/strata/Strata-data/models/glimmer`
+          : `pip install -U huggingface_hub hf_transfer\nHF_HUB_ENABLE_HF_TRANSFER=1 hf download ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF \\\n  Muse-Glimmer-1.5-30B-GSQ-RCO-${quant}.gguf \\\n  --local-dir ~/.local/share/strata/Strata-data/models/glimmer`,
       };
     }
     return {

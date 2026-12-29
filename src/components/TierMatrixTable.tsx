@@ -104,7 +104,11 @@ export function TierMatrixTable({ lang, onSelectPresetRow }: TierMatrixTableProp
                     <strong>{mode === 'single' ? row.singleBestModel : row.multiBestModel}</strong>
                     <div style={{ marginTop: 4 }}>
                       <span className={`evidence-badge ${row.evidence}`} style={{ padding: '2px 6px', fontSize: 10 }}>
-                        {row.evidence === 'measured' ? t.badgeMeasured : t.badgeVerifiedRef}
+                        {row.evidence === 'measured'
+                          ? t.badgeMeasured
+                          : row.evidence === 'verified_ref'
+                            ? t.badgeVerifiedRef
+                            : t.badgeArchFit}
                       </span>
                     </div>
                   </td>
