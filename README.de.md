@@ -11,7 +11,7 @@
 ---
 
 > **Kostenloser wöchentlicher Private-AI-Newsletter (DE & EN):**
-> Auf Modell- und Engine-Seite überschlägt sich gerade alles. Ich messe jede Woche auf echter Hardware nach, was im Alltag wirklich hält, ohne Hype und mit fertigen Commands zum Kopieren:
+> Auf Modell- und Engine-Seite überschlägt sich gerade alles. Ich messe jede Woche auf Gaming-GPUs, Macs und Workstations nach, was im Alltag wirklich hält, ohne Hype und mit fertigen Commands zum Kopieren:
 > - **Deutsch:** Kostenlos abonnieren bei [**Nando on KI**](https://nandoonki.substack.com/subscribe) (`nandoonki.substack.com`)
 > - **English:** Free English edition at [**Nando on AI**](https://nandoonai.substack.com/subscribe) (`nandoonai.substack.com`)
 
@@ -63,7 +63,7 @@ Im [**Interaktiven Hardware-Finder (DE)**](https://nandotheessen.github.io/local
 
 1. **Keine Agenten-Engine nach `C=1`-Benchmarks auswählen (`Ember v2.2.0` 11,3x-Falle):**
    Moderne Agenten schicken selbst bei einem einzelnen Nutzer parallele oder kurze Nebenanfragen (Titel, Memory-Zusammenfassung, `/advisor`, Cron-Jobs). Auf unserer 16-GB-RTX-5070-Ti schaffte `Ember v2.2.0` bei `C=1` zwar `208–257 tok/s`, brach bei `C=4` aber auf **`28,6 s` Wartezeit / `48,8 s` Gesamtzeit** ein (kompletter Cache-Verlust bei jedem Wechsel, gegen **`0,30 s` / `4,3 s`** bei `NInfer`). Auch `Strata v0.2.44` erlaubt auf Mistral 5 Nano nur `PARALLEL_MAX=1`.
-2. **Dichtes 30B schlägt ausgelagerte MoEs bei `C=4` Subagents auf 12-GB-GPUs:**
+2. **30B-Dense schlägt ausgelagerte MoEs bei `C=4` Subagents auf 12-GB-GPUs:**
    Weil **Muse Glimmer 1.5 30B** komplett im VRAM bleibt (`0 MB/s` Disk), liest die GPU die Gewichte einmal gemeinsam für alle 4 parallelen Agenten: **`42,0 → 162,6 tok/s` (`3,87x` Skalierung)** auf einer echten 12-GB-RTX-4070-Ti.
 3. **Erst `HarnessTax` (`2,1x–5,1x`) senken, dann neue Hardware kaufen:**
    Der Wechsel von aufgeblähten Harnesses plus geschwätzigen Modellen zu **Vanilla Pi** (`<1K` Prompt) oder **Oh My Pi** (Hashline-Edits, `61 %` weniger Retry-Tokens) mit **Muse Glimmer 1.5** (`66,2K` statt `205,1K` Tokens/Aufgabe bei Qwen 4) reduziert die lokale Rechenlast pro gelöster Aufgabe um das **5- bis 10-Fache**. Isoliere Bash-Agenten immer über **Gondolin** (Pi Micro-VM), **Docker Sandboxes** oder **OpenShell / NemoClaw**.

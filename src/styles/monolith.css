@@ -659,12 +659,22 @@ a {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 9px 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.cmd-header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--vermilion);
 }
 
 .cmd-header-title {
-  color: #a7a39a;
+  color: #e4e0d8;
   margin: 0;
 }
 
@@ -687,13 +697,92 @@ a {
   background: var(--vermilion-hover);
 }
 
+.cli-steps {
+  display: flex;
+  flex-direction: column;
+}
+
+.cli-step {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cli-step:last-child {
+  border-bottom: none;
+}
+
+.cli-step.is-serve {
+  background: rgba(214, 51, 31, 0.07);
+  border-left: 3px solid var(--vermilion);
+}
+
+.cli-step-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 14px 0;
+}
+
+.cli-step-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #b5b0a6;
+}
+
+.cli-step.is-serve .cli-step-label {
+  color: #f6f4ef;
+}
+
+.cli-step-num {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.1);
+  color: #f6f4ef;
+  font-size: 10.5px;
+}
+
+.cli-step.is-serve .cli-step-num {
+  background: var(--vermilion);
+  color: #ffffff;
+}
+
+.cli-mini-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #dedad1;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius);
+  padding: 3px 8px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.cli-mini-copy:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+}
+
 .cmd-box pre {
   margin: 0;
-  padding: 14px;
+  padding: 9px 14px 12px;
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.55;
+  font-size: 12.2px;
+  line-height: 1.52;
 }
 
 .cmd-note {

@@ -1,3 +1,4 @@
+import { buildCliGuide } from './cliRecipes';
 import {
   EngineLink,
   HardwareQuery,
@@ -20,7 +21,7 @@ export const ENGINES: Record<string, EngineLink> = {
   },
   basalt40: {
     name: 'Basalt-RTX40',
-    url: 'https://github.com/jesdga95/basalt',
+    url: 'https://github.com/FahadAlAlawi/Basalt-RTX40',
     multiSlotSafe: true,
   },
   strata: {
@@ -146,7 +147,7 @@ function buildTraps(q: HardwareQuery, primary: StackOption): TrapWarning[] {
       severity: 'warning',
       title: {
         en: '12 GB VRAM multi-stream ceiling on dense 30B: 4x32K or 2x64K',
-        de: '12-GB-VRAM-Grenze im Multi-Stream bei dichtem 30B: 4x32K oder 2x64K',
+        de: '12-GB-VRAM-Grenze im Multi-Stream beim 30B-Dense-Modell: 4x32K oder 2x64K',
       },
       body: {
         en: 'On 12 GB cards (RTX 3080 Ti / 4070 Ti / 5070), Muse Glimmer 1.5 runs cleanly up to 4x32K (IQ3_XXS solo) or 2x64K (IQ2_XS + DFlash-2) with zero disk spill. Basalt STQ-3.00 multi-stream requires 16 GB VRAM (misses 12 GB by 160 to 270 MiB).',
@@ -188,7 +189,7 @@ function buildTraps(q: HardwareQuery, primary: StackOption): TrapWarning[] {
       },
       body: {
         en: 'On NInfer with int8 KV, DFlash-2 flips net-negative by 131K (-19%) and slows 960K decode by -63% (10.5 vs. 28.2 tok/s). Using --kv-dtype sk4v4 (validated 100% multi-hop) keeps decode flat up to 483K; on Basalt (Blackwell), DFlash-2 stays +57% to +471% faster all the way to 1M.',
-        de: 'Mit int8-KV kippt DFlash-2 bei NInfer ab 131K ins Minus (-19 %) und bremst bei 960K um 63 % (10,5 statt 28,2 tok/s). Mit --kv-dtype sk4v4 (100 % Multi-Hop bestanden) bleibt das Tempo bis 483K stabil. Bei Basalt (Blackwell) bleibt DFlash-2 bis 1M im Plus (+57 % bis +471 %).',
+        de: 'Mit int8-KV fällt DFlash-2 bei NInfer ab 131K ins Minus (-19 %) und bremst bei 960K um 63 % (10,5 statt 28,2 tok/s). Mit --kv-dtype sk4v4 (100 % Multi-Hop bestanden) bleibt das Tempo bis 483K stabil. Bei Basalt (Blackwell) bleibt DFlash-2 bis 1M im Plus (+57 % bis +471 %).',
       },
     });
   }
@@ -360,7 +361,7 @@ function buildUpgradeRoi(q: HardwareQuery): UpgradeAdvice {
         },
         detail: {
           en: 'On 32 GB RAM, Mistral 5 Nano spills 0.2 to 0.7 GB/s to NVMe (95 tok/s agg on RTX 4070 Ti). Upgrading to 64 GB RAM holds all weights in memory (zero disk spill; on physical 16 GB RTX 5080 + 64 GB RAM we measured 230.5 tok/s agg at 4x128K). Only upgrade GPU VRAM first if you primarily run dense Muse Glimmer 1.5.',
-          de: 'Bei 32 GB RAM lagert Mistral 5 Nano 0,2 bis 0,7 GB/s auf die NVMe aus (95 tok/s gesamt auf RTX 4070 Ti). Mit 64 GB RAM bleiben alle Gewichte im Speicher (null Disk-Spill; auf echter 16-GB-RTX-5080 + 64 GB RAM haben wir 230,5 tok/s gesamt bei 4x128K gemessen). Mehr VRAM lohnt sich zuerst nur für das dichte Muse Glimmer 1.5.',
+          de: 'Bei 32 GB RAM lagert Mistral 5 Nano 0,2 bis 0,7 GB/s auf die NVMe aus (95 tok/s gesamt auf RTX 4070 Ti). Mit 64 GB RAM bleiben alle Gewichte im Speicher (null Disk-Spill; auf einer 16-GB-RTX-5080 + 64 GB RAM haben wir 230,5 tok/s gesamt bei 4x128K gemessen). Mehr VRAM lohnt sich zuerst nur für das Dense-Modell Muse Glimmer 1.5.',
         },
       };
     }
@@ -371,7 +372,7 @@ function buildUpgradeRoi(q: HardwareQuery): UpgradeAdvice {
           : 'For dense coding agents: 12 GB -> 16 GB Blackwell is the biggest unlock',
         de: q.systemRamGb >= 64
           ? 'Dein RAM reicht voll aus: 16 GB Blackwell oder gebrauchte 24-GB-GPU sind der nächste Sprung'
-          : 'Für dichte Coding-Agenten ist 12 GB -> 16 GB Blackwell der größte Sprung',
+          : 'Für Dense-Coding-Agenten ist 12 GB -> 16 GB Blackwell der größte Sprung',
       },
       detail: {
         en: 'Moving from 12 GB to 16 GB VRAM unlocks Muse Glimmer 1.5 at C=4 with DFlash-2 (311 tok/s agg / 90 tok/s per stream) and 4x128K (524K agg) int8 KV at 99.4% HumanEval, plus clean Vision headroom.',
@@ -531,7 +532,7 @@ function optMistralStrata8GB(ramGb: number): StackOption {
 function optGlimmerLlama8GB(): StackOption {
   return {
     id: 'glimmer-llama-8gb',
-    roleLabel: { en: 'Dense 30B Fallback on 8 GB (Low RAM)', de: 'Dichtes 30B-Modell auf 8 GB (wenig RAM)' },
+    roleLabel: { en: 'Dense 30B Fallback on 8 GB (Low RAM)', de: '30B-Dense-Fallback auf 8 GB (wenig RAM)' },
     modelName: 'Muse Glimmer 1.5 30B',
     modelLicense: 'Apache 2.0',
     quantPack: 'GSQ-RCO-IQ2_XS (7.72 GiB GPU + q8_0 KV)',
@@ -550,7 +551,7 @@ function optGlimmerLlama8GB(): StackOption {
       en: 'Usable fallback when you want Apache 2.0 dense coding quality (68% leaner output tokens than Qwen 4) on 8 GB VRAM + 16 GB RAM with minimal RAM footprint, though 10 to 12 GB VRAM is where Glimmer truly wakes up.',
       de: 'Saubere Option, wenn du Apache-2.0-Coding-Qualität (68 % weniger Output-Tokens als Qwen 4) auf 8 GB VRAM + 16 GB RAM brauchst. Richtig schnell wird Glimmer 1.5 aber erst ab 10 bis 12 GB VRAM.',
     },
-    command: `llama-server -m Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf \\\n  --ctx-size 32768 -fa on -ctk q8_0 -ctv q8_0 -fit on --cache-ram 2048 \\\n  --host 127.0.0.1 --port 8080`,
+    command: `llama-server -m ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf \\\n  --ctx-size 32768 -fa on -ctk q8_0 -ctv q8_0 -fit on --cache-ram 2048 \\\n  --host 127.0.0.1 --port 8080`,
     commandNotes: {
       en: 'For light 2-slot agent side-calls, add --parallel 2 and drop --ctx-size to 16384 per slot.',
       de: 'Für leichte Nebenanfragen kannst du --parallel 2 ergänzen und --ctx-size auf 16384 pro Slot reduzieren.',
@@ -596,7 +597,7 @@ function optQwen4NInferMulti(vramGb: number, arch: string): StackOption {
       en: `Fits 100% inside 32 GB RAM with zero expert SSD spill and beats Strata by 2.0x to 3.1x in multi-stream. Every parallel subagent stays at ${is16 ? '67+' : '31 to 42'} tok/s on ${arch === 'blackwell' ? 'any NVIDIA gen' : 'Ampere and Ada'}.`,
       de: `Passt komplett in 32 GB RAM ohne Experten-Auslagerung auf SSD und schlägt Strata im Multi-Stream um das 2,0- bis 3,1-Fache. Jeder parallele Subagent bleibt bei ${is16 ? '67+' : '31 bis 42'} tok/s.`,
     },
-    command: `ninfer-serve Qwen4-35B-A3B-OrbitQuant-STQ-4.5bit-ninferall-v4.ninfer \\\n  --ngram-table Qwen4-35B-A3B-ngram-table-IQ4_NL-ninfer-v3.ninfer --ngram-residency disk \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 65536 --max-concurrency 4 --kv-dtype int8 \\\n  --expert-residency host --expert-host-mib 19456 --expert-locked-mib 0 --host-cache-mib 2048`,
+    command: `ninfer-serve ~/models/Qwen4-35B-A3B-OrbitQuant-STQ-4.5bit-ninferall-v4.ninfer \\\n  --ngram-table ~/models/Qwen4-35B-A3B-ngram-table-IQ4_NL-ninfer-v3.ninfer --ngram-residency disk \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 65536 --max-concurrency 4 --kv-dtype int8 \\\n  --expert-residency host --expert-host-mib 19456 --expert-locked-mib 0 --host-cache-mib 2048`,
     commandNotes: {
       en: 'For 2 deep 128K slots instead of 4x64K, switch to --max-context 131072 --max-concurrency 2 (63 to 83 tok/s/stream on 12 GB).',
       de: 'Für 2 tiefe 128K-Slots statt 4x64K einfach --max-context 131072 --max-concurrency 2 setzen (63 bis 83 tok/s pro Stream auf 12 GB).',
@@ -643,7 +644,7 @@ function optQwen4BasaltBlackwell(vramGb: number, multi: boolean): StackOption {
       en: 'Blackwell sm_120 Tensor Cores + native nvfp4 KV make Basalt 2.1x to 2.9x faster than NInfer on Qwen 4. Ideal for instant subagent bursts, cron automation, and Paperclip worker pools.',
       de: 'Blackwell-sm_120-Tensor-Cores plus nativer nvfp4-KV-Cache machen Basalt 2,1x bis 2,9x schneller als NInfer auf Qwen 4. Perfekt für schnelle Subagents, Automatisierung und Paperclip-Worker.',
     },
-    command: `basalt serve Qwen4-35B-A3B-STQ-4.000bpw.basalt \\\n  --host 127.0.0.1 --port 8080 \\\n  --max-context ${multi ? '65536 --max-running 4' : '131072 --max-running 2'} \\\n  --kv nvfp4 --resident-budget-gib 20`,
+    command: `basalt serve ~/models/Qwen4-35B-A3B-STQ-4.000bpw-24GB.basalt \\\n  --host 127.0.0.1 --port 8080 \\\n  --max-context ${multi ? '65536 --max-running 4' : '131072 --max-running 2'} \\\n  --kv nvfp4 --resident-budget-gib 20`,
     commandNotes: {
       en: 'Blackwell RTX 50-series / RTX PRO Blackwell (sm_120) only. Use NInfer STQ-4.5bit if you want lower KLD (0.033 vs. 0.063).',
       de: 'Nur für Blackwell RTX-50-Serie / RTX PRO Blackwell (sm_120). Wenn du noch geringeren KLD (0,033 statt 0,063) willst, nimm NInfer STQ-4.5bit.',
@@ -675,9 +676,9 @@ function optGlimmer10GB(): StackOption {
     qualityAnchor: { en: '97.6% HumanEval · 9/9 256K Multi-Hop · 74.1% DeepSWE ref', de: '97,6 % HumanEval · 9/9 256K Multi-Hop · 74,1 % DeepSWE Ref' },
     verdict: {
       en: '10 GB VRAM is the exact point where dense 30B Muse Glimmer 1.5 fits 100% on-GPU with 128K context. Almost flat decode speed across the entire window, zero SSD spill, and no 64 GB RAM upgrade required.',
-      de: 'Ab 10 GB VRAM passt das dichte 30B-Modell Muse Glimmer 1.5 komplett auf die GPU inklusive 128K Kontext. Nahezu konstantes Tempo über den ganzen Verlauf, null SSD-Spill und kein 64-GB-RAM-Upgrade nötig.',
+      de: 'Ab 10 GB VRAM passt das 30B-Dense-Modell Muse Glimmer 1.5 komplett auf die GPU inklusive 128K Kontext. Nahezu konstantes Tempo über den ganzen Verlauf, null SSD-Spill und kein 64-GB-RAM-Upgrade nötig.',
     },
-    command: `ninfer-serve WaveCut/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-NInfer-all \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 131072 --max-concurrency 1 --kv-dtype sk4v4 \\\n  --embedding-residency host --spec none`,
+    command: `ninfer-serve ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 131072 --max-concurrency 1 --kv-dtype sk4v4 \\\n  --embedding-residency host --spec none`,
     commandNotes: {
       en: 'Need 256K context on 10 GB? Switch to Strata IQ2_XS (q8_0, verified 4/4 @ 242K). For C=2 agent side-calls, set --max-context 65536 --max-concurrency 2.',
       de: 'Brauchst du 256K Kontext auf 10 GB? Dann nimm Strata IQ2_XS (q8_0, 4/4 @ 242K). Für 2 Agent-Slots setze --max-context 65536 --max-concurrency 2.',
@@ -714,9 +715,9 @@ function optGlimmer12GBSingle(arch: string): StackOption {
     qualityAnchor: { en: '97.6% HumanEval · 74.1% DeepSWE ref · 1.3% injection', de: '97,6 % HumanEval · 74,1 % DeepSWE Ref · 1,3 % Injection-Risiko' },
     verdict: {
       en: '100% VRAM-resident dense 30B with DFlash-2 drafting, 68% leaner output tokens than Qwen 4, and 5x lower prompt-injection risk. Dodges the 64 GB DDR5 RAM tax completely and stays unaffected by PCIe Gen3.',
-      de: 'Komplett im VRAM liegendes dichtes 30B-Modell mit DFlash-2, 68 % weniger Output-Tokens als Qwen 4 und 5x geringerem Prompt-Injection-Risiko. Spart das teure 64-GB-RAM-Upgrade komplett und läuft auch auf PCIe Gen3 voll aus.',
+      de: 'Komplett im VRAM liegendes 30B-Dense-Modell mit DFlash-2, 68 % weniger Output-Tokens als Qwen 4 und 5x geringerem Prompt-Injection-Risiko. Spart das teure 64-GB-RAM-Upgrade komplett und läuft auch auf PCIe Gen3 voll aus.',
     },
-    command: `ninfer-serve WaveCut/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-NInfer-all \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 262144 --kv-dtype sk4v4 --max-concurrency 1 \\\n  --embedding-residency host --spec dflash2`,
+    command: `ninfer-serve ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 262144 --kv-dtype sk4v4 --max-concurrency 1 \\\n  --embedding-residency host --spec dflash2`,
     commandNotes: {
       en: 'Want higher quality (98.2% HE) at the cost of DFlash-2? Switch to GSQ-RCO-IQ3_XXS with --spec none (52 to 68 tok/s up to 256K).',
       de: 'Für maximale Qualität (98,2 % HE) ohne DFlash-2 einfach auf GSQ-RCO-IQ3_XXS mit --spec none wechseln (52 bis 68 tok/s bis 256K).',
@@ -749,9 +750,9 @@ function optGlimmer12GBMultiC4(): StackOption {
     qualityAnchor: { en: '98.2% HumanEval · 93.3% AIME · 99.7% BF16 recovery', de: '98,2 % HumanEval · 93,3 % AIME · 99,7 % BF16-Erhalt' },
     verdict: {
       en: 'Flips the common myth that 12 GB GPUs die on parallel subagents. Because dense weights stay 100% in VRAM, batching 4 agents reads the model once for all 4 streams (42 -> 163 tok/s on RTX 4070 Ti, 3.87x scaling) with 0 MB/s disk spill.',
-      de: 'Widerlegt den Mythos, dass 12-GB-GPUs bei parallelen Subagents einbrechen. Weil die dichten Gewichte komplett im VRAM bleiben, liest die GPU sie einmal für alle 4 Streams (42 -> 163 tok/s auf RTX 4070 Ti, Faktor 3,87) bei 0 MB/s Disk-Spill.',
+      de: 'Widerlegt den Mythos, dass 12-GB-GPUs bei parallelen Subagents einbrechen. Weil alle Dense-Gewichte komplett im VRAM bleiben, liest die GPU sie einmal für alle 4 Streams (42 -> 163 tok/s auf RTX 4070 Ti, Faktor 3,87) bei 0 MB/s Disk-Spill.',
     },
-    command: `ninfer-serve Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 32768 --max-concurrency 4 --kv-dtype sk4v4 \\\n  --embedding-residency host --host-cache-mib 4096 --spec none`,
+    command: `ninfer-serve ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 32768 --max-concurrency 4 --kv-dtype sk4v4 \\\n  --embedding-residency host --host-cache-mib 4096 --spec none`,
     commandNotes: {
       en: 'For 2 deeper coding sessions (2x96K = 192K agg), change to --max-context 98304 --max-concurrency 2 (75 to 100 tok/s agg).',
       de: 'Für 2 tiefere Sessions (2x96K = 192K gesamt) einfach auf --max-context 98304 --max-concurrency 2 umstellen (75 bis 100 tok/s gesamt).',
@@ -786,7 +787,7 @@ function optGlimmer12GBMultiC2(): StackOption {
       en: '1.4x to 1.8x faster than IQ3_XXS when you run a main coding agent plus a second reviewer/side-call slot (C=2). Drops warm TTFT to ~0.3 seconds with zero disk activity.',
       de: '1,4x bis 1,8x schneller als IQ3_XXS, wenn dein Coding-Agent plus ein zweiter Slot (/advisor oder Nebenanfragen) läuft. Warme Antworten starten in ~0,3 Sekunden bei null Disk-Aktivität.',
     },
-    command: `ninfer-serve Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 65536 --max-concurrency 2 --kv-dtype sk4v4 \\\n  --embedding-residency host --host-cache-mib 4096 --spec dflash2`,
+    command: `ninfer-serve ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 65536 --max-concurrency 2 --kv-dtype sk4v4 \\\n  --embedding-residency host --host-cache-mib 4096 --spec dflash2`,
     commandNotes: {
       en: 'Keep concurrency at 2 on real 12 GB cards (DFlash-2 + 4 slots exceeds 12,288 MiB). For C=4, switch to IQ3_XXS --spec none.',
       de: 'Auf echten 12-GB-Karten bei concurrency 2 bleiben (DFlash-2 + 4 Slots sprengen 12.288 MiB). Für C=4 auf IQ3_XXS --spec none wechseln.',
@@ -850,7 +851,7 @@ function optMistral12GBMulti(ramGb: number, pcieGen: string): StackOption {
           en: 'The only 12 GB + 32 GB RAM stack that holds 4 simultaneous 128K personal-agent threads (524K live tokens in ~2.5 GiB FP8 KV) above reading speed at 23 to 24 tok/s per stream.',
           de: 'Der einzige Stack für 12 GB VRAM + 32 GB RAM, der 4 gleichzeitige 128K-Threads (524K Live-Tokens in ~2,5 GiB FP8-KV) mit 23 bis 24 tok/s pro Stream über Lesegeschwindigkeit hält.',
         },
-    command: `ninfer-serve WaveCut/Mistral-5-Nano-Preview-OrbitQuant-STQ-2.5bit-NInfer-all \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 131072 --max-concurrency 4 --kv-dtype fp8 \\\n  --expert-residency host --expert-host-mib ${has64 ? '40960' : '20480'} --expert-locked-mib 0 --host-cache-mib 1536`,
+    command: `ninfer-serve ~/models/NemoChonk-Nano-95B-A7B-OrbitQuant-STQ-2.5bit-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 131072 --max-concurrency 4 --kv-dtype fp8 \\\n  --expert-residency host --expert-host-mib ${has64 ? '40960' : '20480'} --expert-locked-mib 0 --host-cache-mib 1536`,
     commandNotes: {
       en: has64
         ? 'With 64 GB RAM you can also run 100% lossless MXFP4 completely in RAM with 0 MB/s disk spill.'
@@ -891,7 +892,7 @@ function optMistral12GBSingle(ramGb: number, arch: string): StackOption {
         en: 'With 64 GB System RAM, the full 55 GB native MXFP4 model stays in RAM with zero SSD bottleneck. Basalt on RTX 5070 runs it at 90 to 130 tok/s with huge context.',
         de: 'Mit 64 GB System-RAM bleibt das komplette 55-GB-Originalmodell (MXFP4) ohne SSD-Bremse im Speicher. Auf einer RTX 5070 läuft es in Basalt mit 90 bis 130 tok/s inklusive langem Kontext.',
       },
-      command: `basalt serve Mistral-5-Nano-Preview-MXFP4.basalt \\\n  --host 127.0.0.1 --port 8080 --kv fp8 --spec 8 --max-context 262144`,
+      command: `basalt serve ~/models/Mistral-5-Nano-Preview-MXFP4.basalt \\\n  --host 127.0.0.1 --port 8080 --kv fp8 --spec 8 --max-context 262144`,
       commandNotes: {
         en: 'For multi-stream C=4 on the same box, add --max-running 4 --max-context 131072 or switch to NInfer STQ-2.5bit (160 tok/s agg).',
         de: 'Für Multi-Stream C=4 einfach --max-running 4 --max-context 131072 ergänzen oder NInfer STQ-2.5bit (160 tok/s gesamt) nutzen.',
@@ -989,11 +990,11 @@ function optGlimmer16GBBasalt(multi: boolean): StackOption {
     qualityAnchor: { en: '99.4% HumanEval (163/164) · 93.3% AIME · 9/9 Multi-Hop', de: '99,4 % HumanEval (163/164) · 93,3 % AIME · 9/9 Multi-Hop' },
     verdict: {
       en: '16 GB VRAM blows the ceiling off dense 30B: you get our highest Track A accuracy (99.4% HumanEval), 512K to 524K native int8 KV, zero disk spill, and headroom for the ViT-G/14 vision encoder.',
-      de: '16 GB VRAM sprengen den Deckel beim dichten 30B-Modell: höchste gemessene Code-Qualität (99,4 % HumanEval), 512K bis 524K nativer int8-KV-Cache, null Disk-Spill und genug Platz für den ViT-G/14-Vision-Encoder.',
+      de: '16 GB VRAM sprengen den Deckel beim 30B-Dense-Modell: höchste gemessene Code-Qualität (99,4 % HumanEval), 512K bis 524K nativer int8-KV-Cache, null Disk-Spill und genug Platz für den ViT-G/14-Vision-Encoder.',
     },
     command: multi
-      ? `basalt serve Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt \\\n  --host 127.0.0.1 --port 8080 --max-context 131072 --max-running 4 \\\n  --kv int8 --kv-resident auto --spec 0`
-      : `basalt serve Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt \\\n  --host 127.0.0.1 --port 8080 --max-context 524288 \\\n  --kv int8 --kv-resident auto --spec 16`,
+      ? `basalt serve ~/models/Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt \\\n  --host 127.0.0.1 --port 8080 --max-context 131072 --max-running 4 \\\n  --kv int8 --kv-resident auto --spec 0`
+      : `basalt serve ~/models/Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt \\\n  --host 127.0.0.1 --port 8080 --max-context 524288 \\\n  --kv int8 --kv-resident auto --spec 16`,
     commandNotes: {
       en: 'Blackwell sm_120 only. On Basalt, --spec 16 stays net-positive (+57% to +471%) all the way to 1M tokens in C=1.',
       de: 'Nur für Blackwell (sm_120). Bei Basalt bleibt --spec 16 im C=1-Betrieb bis 1M Tokens durchgehend im Plus (+57 % bis +471 %).',
@@ -1028,7 +1029,7 @@ function optGlimmer16GBNInferMulti(): StackOption {
       en: 'Unlocks DFlash-2 across 4 simultaneous 64K coding agents on 16 GB VRAM: nearly 90 tok/s per stream with 0.30s warm turn-around and zero disk spill. Works across Ada, Ampere, and Blackwell.',
       de: 'Schaltet DFlash-2 für 4 gleichzeitige 64K-Coding-Agenten auf 16 GB VRAM frei: knapp 90 tok/s pro Stream bei 0,30 s Antwortstart und null Disk-Spill. Läuft auf Ada, Ampere und Blackwell.',
     },
-    command: `ninfer-serve Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 65536 --max-concurrency 4 --kv-dtype sk4v4 \\\n  --embedding-residency host --spec dflash2`,
+    command: `ninfer-serve ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 65536 --max-concurrency 4 --kv-dtype sk4v4 \\\n  --embedding-residency host --spec dflash2`,
     commandNotes: {
       en: 'Want higher weight precision on Ada/Ampere 16 GB? Swap to GSQ-RCO-IQ3_XXS with --spec none (229 tok/s agg C=4 on 5080, or flat 136 tok/s up to 483K in C=1).',
       de: 'Für höhere Gewichts-Präzision auf 16 GB nimm GSQ-RCO-IQ3_XXS mit --spec none (229 tok/s gesamt im C=4 auf 5080, oder konstante 136 tok/s bis 483K im C=1).',
@@ -1099,7 +1100,7 @@ function optMistral16GB(ramGb: number, arch: string, multi: boolean): StackOptio
         en: '64 GB RAM turns a 16 GB GPU into a monster multi-agent host for Mistral 5 Nano: 59 tok/s per stream across 4 simultaneous 128K sessions with 1.57s warm TTFT.',
         de: '64 GB RAM machen aus einer 16-GB-GPU einen extrem starken Host für Mistral 5 Nano: 59 tok/s pro Stream bei 4 parallelen 128K-Sessions und 1,57 s warmer TTFT.',
       },
-      command: `ninfer-serve WaveCut/Mistral-5-Nano-Preview-OrbitQuant-STQ-2.5bit-NInfer-all \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 131072 --max-concurrency 4 --kv-dtype fp8 \\\n  --expert-residency host --expert-host-mib 40960 --expert-locked-mib 0 --host-cache-mib 2048`,
+      command: `ninfer-serve ~/models/NemoChonk-Nano-95B-A7B-OrbitQuant-STQ-2.5bit-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 131072 --max-concurrency 4 --kv-dtype fp8 \\\n  --expert-residency host --expert-host-mib 40960 --expert-locked-mib 0 --host-cache-mib 2048`,
       commandNotes: {
         en: 'Want 100% bit-exact lossless MXFP4 instead? NInfer MXFP4 holds 113.4 tok/s agg (28.6/s) at 4x128K with 0 MB/s disk spill.',
         de: 'Lieber 100 % verlustfreies MXFP4? NInfer MXFP4 schafft 113,4 tok/s gesamt (28,6/s) bei 4x128K ohne Disk-Spill.',
@@ -1133,7 +1134,7 @@ function optMistral16GB(ramGb: number, arch: string, multi: boolean): StackOptio
         en: 'On Blackwell 16 GB paired with a fast Gen4/5 NVMe, Basalt runs 100% lossless MXFP4 across 4 concurrent 128K threads at 32 tok/s per stream while staying inside 32 GB System RAM.',
         de: 'Auf Blackwell 16 GB mit schneller Gen4/5-NVMe schafft Basalt 100 % verlustfreies MXFP4 über 4 parallele 128K-Threads mit 32 tok/s pro Stream innerhalb von 32 GB System-RAM.',
       },
-      command: `basalt serve Mistral-5-Nano-Preview-MXFP4.basalt \\\n  --host 127.0.0.1 --port 8080 --max-context 131072 --max-running 4 \\\n  --kv fp8 --resident-budget-gib 22`,
+      command: `basalt serve ~/models/Mistral-5-Nano-Preview-MXFP4.basalt \\\n  --host 127.0.0.1 --port 8080 --max-context 131072 --max-running 4 \\\n  --kv fp8 --resident-budget-gib 22`,
       commandNotes: {
         en: 'If your NVMe is slower (<2 GB/s), prefer NInfer STQ-2.5bit to reduce disk traffic.',
         de: 'Bei langsamerer SSD (<2 GB/s) weiche lieber auf NInfer STQ-2.5bit aus, um den Disk-Traffic zu senken.',
@@ -1179,8 +1180,8 @@ function optMistral16GB(ramGb: number, arch: string, multi: boolean): StackOptio
       de: 'Auf 16 GB VRAM passt das volle verlustfreie 1M-Kontextfenster von Mistral 5 Nano (4/4 bei 965K Tokens bestanden). Für den Alltag unter 256K solltest du den Kontext auf 256K begrenzen, damit ~3,75 GiB mehr VRAM für heiße Experten bleiben.',
     },
     command: multi
-      ? `ninfer-serve WaveCut/Mistral-5-Nano-Preview-OrbitQuant-STQ-2.5bit-NInfer-all \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 131072 --max-concurrency 4 --kv-dtype fp8 \\\n  --expert-residency host --expert-host-mib 20480 --expert-locked-mib 0 --host-cache-mib 2048`
-      : `ninfer-serve WaveCut/Mistral-5-Nano-Preview-MXFP4-NInfer-all \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 262144 --max-concurrency 1 --kv-dtype fp8`,
+      ? `ninfer-serve ~/models/NemoChonk-Nano-95B-A7B-OrbitQuant-STQ-2.5bit-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 131072 --max-concurrency 4 --kv-dtype fp8 \\\n  --expert-residency host --expert-host-mib 20480 --expert-locked-mib 0 --host-cache-mib 2048`
+      : `ninfer-serve ~/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 262144 --max-concurrency 1 --kv-dtype fp8`,
     commandNotes: {
       en: 'For solo C=1 speed on 16 GB, Strata 0.2.42 GSQ-RCO-IQ3_S hits 89 to 110+ tok/s. For 1M context, set --max-context 1048576.',
       de: 'Für maximales C=1-Tempo schafft Strata 0.2.42 GSQ-RCO-IQ3_S 89 bis 110+ tok/s. Für 1M Kontext setze --max-context 1048576.',
@@ -1255,8 +1256,8 @@ function optGlimmer24GB(arch: string, multi: boolean): StackOption {
       de: '24 GB VRAM nehmen Muse Glimmer 1.5 IQ3_XXS samt 512K+ Multi-Slot-KV-Cache und Vision ohne Disk-Spill auf. Wenn du DFlash-2 über 128K nutzt, bleib bei sk4v4-KV.',
     },
     command: multi
-      ? `ninfer-serve Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 131072 --max-concurrency 4 --kv-dtype sk4v4 \\\n  --embedding-residency host --spec dflash2`
-      : `ninfer-serve Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 524288 --max-concurrency 1 --kv-dtype sk4v4 \\\n  --embedding-residency host --spec dflash2`,
+      ? `ninfer-serve ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 131072 --max-concurrency 4 --kv-dtype sk4v4 \\\n  --embedding-residency host --spec dflash2`
+      : `ninfer-serve ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 524288 --max-concurrency 1 --kv-dtype sk4v4 \\\n  --embedding-residency host --spec dflash2`,
     commandNotes: {
       en: 'Using --kv-dtype int8 instead of sk4v4? Pass --spec none past 128K to avoid the NInfer DFlash-2 reversal.',
       de: 'Wenn du --kv-dtype int8 statt sk4v4 nutzt, setze ab 128K --spec none gegen den NInfer-DFlash-2-Einbruch.',
@@ -1296,7 +1297,7 @@ function optMistral24GB(arch: string, ramGb: number, multi: boolean): StackOptio
         en: 'Bit-exact lossless Mistral 5 Nano at over 100 tok/s even at 965K tokens on a single RTX 4090. If your main job is ingesting massive 500K to 1M codebases/PDFs cold, NInfer-all prefilled 2.1x faster (5,920 tok/s at 960K, 163s total!).',
         de: 'Bitgenau verlustfreies Mistral 5 Nano mit über 100 tok/s selbst bei 965K Tokens auf einer RTX 4090. Wenn du oft 500K bis 1M Dokumente kalt einliest, war NInfer-all beim Prefill 2,1x schneller (5.920 tok/s bei 960K, 163 s gesamt).',
       },
-      command: `basalt serve Mistral-5-Nano-Preview-MXFP4.basalt \\\n  --host 127.0.0.1 --port 8080 --kv fp8 --spec 8 \\\n  --max-context ${multi ? '262144 --max-running 4' : '1048576'}`,
+      command: `basalt serve ~/models/Mistral-5-Nano-Preview-MXFP4.basalt \\\n  --host 127.0.0.1 --port 8080 --kv fp8 --spec 8 \\\n  --max-context ${multi ? '262144 --max-running 4' : '1048576'}`,
       commandNotes: {
         en: 'Prefer 7.6K tok/s cold prefill for giant PDF/repo ingestion? Use NInfer-all MXFP4 instead.',
         de: 'Für 7,6K tok/s kaltes Einlesen riesiger PDFs oder Repos nutze NInfer-all MXFP4.',
@@ -1312,8 +1313,12 @@ function optMistral24GB(arch: string, ramGb: number, multi: boolean): StackOptio
     roleLabel: { en: '24 GB Long-Context Mistral 5 Nano (Up to 1M)', de: '24-GB Langkontext Mistral 5 Nano (bis 1M)' },
     modelName: 'Mistral 5 Nano (95B-A7B)',
     modelLicense: 'Mistral 5 Open-Weight',
-    quantPack: has64 ? 'NInfer-all MXFP4 (lossless) or Strata Ultra' : 'OrbitQuant STQ-2.5bit (NInfer, 35.6 GB, FP8 KV)',
-    engine: multi ? ENGINES.ninfer : has64 ? ENGINES.strata : ENGINES.ninfer,
+    quantPack: multi
+      ? 'OrbitQuant STQ-2.5bit (NInfer, 35.6 GB, FP8 KV)'
+      : has64
+        ? 'Strata Ultra (47.2 GiB, DMTP5)'
+        : 'Strata Compact (35.5 GiB, DMTP5)',
+    engine: multi ? ENGINES.ninfer : ENGINES.strata,
     evidence: 'measured',
     evidenceNote: {
       en: 'Measured on physical 24 GB RTX 4090 (Strata Compact 232 tok/s · NInfer 7.6K prefill)',
@@ -1333,7 +1338,7 @@ function optMistral24GB(arch: string, ramGb: number, multi: boolean): StackOptio
       de: 'Mit 24 GB VRAM läuft Mistral 5 Nano selbst bei 16 bis 32 GB System-RAM flüssig (Strata Ultra schaffte 118,7 tok/s bei 16 GB RAM + NVMe). Für C=4 Multi-Agenten nimm NInfer-all, damit alle Prefix-Caches erhalten bleiben.',
     },
     command: multi
-      ? `ninfer-serve WaveCut/Mistral-5-Nano-Preview-OrbitQuant-STQ-2.5bit-NInfer-all \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 131072 --max-concurrency 4 --kv-dtype fp8`
+      ? `ninfer-serve ~/models/NemoChonk-Nano-95B-A7B-OrbitQuant-STQ-2.5bit-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --no-webui \\\n  --max-context 131072 --max-concurrency 4 --kv-dtype fp8`
       : `strata launch --family nemochonk --model ${has64 ? 'Ultra' : 'Compact'} --context 256k --mtp on`,
     commandNotes: {
       en: 'Switch to NInfer-all MXFP4 if you need 7.6K tok/s cold prefill or multi-slot concurrency.',
@@ -1373,7 +1378,7 @@ function optGlimmer32GB(multi: boolean): StackOption {
       en: 'Zero compromises: 99.4% HumanEval, full 1M int8 KV cache 100% inside VRAM, DFlash-2 stays +57% to +471% faster all the way to 960K (5.8x faster than NInfer at 965K), plus full headroom for Vision.',
       de: 'Null Kompromisse: 99,4 % HumanEval, voller 1M int8-KV-Cache komplett im VRAM, DFlash-2 bleibt bis 960K durchgehend +57 % bis +471 % schneller (5,8x vor NInfer bei 965K) und reichlich Platz für Vision.',
     },
-    command: `basalt serve Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt \\\n  --host 127.0.0.1 --port 8080 --kv int8 --spec 16 \\\n  --max-context ${multi ? '262144 --max-running 4' : '1048576'}`,
+    command: `basalt serve ~/models/Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt \\\n  --host 127.0.0.1 --port 8080 --kv int8 --spec 16 \\\n  --max-context ${multi ? '262144 --max-running 4' : '1048576'}`,
     commandNotes: {
       en: 'Want 5,632 tok/s prefill on C=1? Strata IQ3_XXS won prefill (1.57x vs Basalt), while Basalt wins decode at every depth.',
       de: 'Brauchst du 5.632 tok/s Prefill bei C=1? Dort lag Strata IQ3_XXS vorn (1,57x), beim Schreiben gewinnt Basalt in jeder Tiefe.',
@@ -1419,7 +1424,7 @@ function optMistral32GB(ramGb: number, multi: boolean): StackOption {
       en: 'Engine beats quant: lossless MXFP4 in Basalt beat 100%-VRAM 2.25 bpw Strata on decode AND crushed it 4x on prefill (17.2K vs 4.2K tok/s) and 45x on prefill vs llama.cpp.',
       de: 'Engine schlägt Quant: Verlustfreies MXFP4 in Basalt schlug selbst 2,25-bpw-Strata im Schreiben und überrollte es beim Einlesen um das 4-Fache (17,2K vs. 4,2K tok/s) sowie llama.cpp um das 45-Fache.',
     },
-    command: `basalt serve Mistral-5-Nano-Preview-MXFP4.basalt \\\n  --host 127.0.0.1 --port 8080 --kv fp8 --spec 8 \\\n  --max-context ${multi ? '262144 --max-running 4' : '1048576'}${lowRam ? ' --resident-budget-gib 12' : ''}`,
+    command: `basalt serve ~/models/Mistral-5-Nano-Preview-MXFP4.basalt \\\n  --host 127.0.0.1 --port 8080 --kv fp8 --spec 8 \\\n  --max-context ${multi ? '262144 --max-running 4' : '1048576'}${lowRam ? ' --resident-budget-gib 12' : ''}`,
     commandNotes: {
       en: 'Keep --spec 8 enabled on Blackwell 32 GB for peak throughput.',
       de: 'Lass --spec 8 auf 32 GB Blackwell immer an für maximales Tempo.',
@@ -1462,8 +1467,12 @@ function optWorkstation96GB(goal: string, multi: boolean): StackOption {
       de: 'Mit 48 bis 96 GB VRAM liegen alle Gewichte komplett auf der GPU. Du kannst über vLLM/SGLang 8 bis 64+ parallele Agenten bedienen oder Muse Glimmer 1.5 und Mistral 5 Nano parallel im VRAM halten. Spar dir BF16: 4-Bit/MXFP4 hält die Qualität bei 1,7x bis 4x höherem Tempo.',
     },
     command: multi
-      ? `# Production multi-agent serving (100% VRAM on 96 GB):\nvllm serve mistralai/NemoChonk-Nano-95B-A7B-Preview \\\n  --max-model-len 262144 --enable-prefix-caching --kv-cache-dtype fp8 --port 8000`
-      : `basalt serve Mistral-5-Nano-Preview-MXFP4.basalt \\\n  --host 127.0.0.1 --port 8080 --kv fp8 --spec 8 --max-context 1048576`,
+      ? `# Production multi-agent serving (100% VRAM on 96 GB):\nvllm serve ${isQwen ? 'Qwen/Qwen4-35B-A3B' : isGlimmer ? 'meta-models/Muse-Glimmer-1.5-30B' : 'mistralai/NemoChonk-Nano-95B-A7B-Preview'} \\\n  --max-model-len 262144 --enable-prefix-caching --kv-cache-dtype fp8 --port 8000`
+      : isQwen
+        ? `basalt serve ~/models/Qwen4-35B-A3B-STQ-4.000bpw-24GB.basalt \\\n  --host 127.0.0.1 --port 8080 --kv nvfp4 --max-context 262144`
+        : isGlimmer
+          ? `basalt serve ~/models/Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt \\\n  --host 127.0.0.1 --port 8080 --kv int8 --spec 16 --max-context 1048576`
+          : `basalt serve ~/models/Mistral-5-Nano-Preview-MXFP4.basalt \\\n  --host 127.0.0.1 --port 8080 --kv fp8 --spec 8 --max-context 1048576`,
     commandNotes: {
       en: 'On a 96 GB card you can also host Muse Glimmer 1.5 MXFP8 (~30 GiB) + Mistral 5 Nano MXFP4 (~59 GiB) simultaneously on separate ports for Hermes/Paperclip routing.',
       de: 'Auf einer 96-GB-Karte passen Muse Glimmer 1.5 MXFP8 (~30 GiB) und Mistral 5 Nano MXFP4 (~59 GiB) sogar gleichzeitig auf zwei Ports für Hermes-/Paperclip-Routing.',
@@ -1514,14 +1523,14 @@ function resolveApple(q: HardwareQuery): RecommendationResult {
       qualityAnchor: { en: '98.2% HumanEval · 74.1% DeepSWE ref · native Vision', de: '98,2 % HumanEval · 74,1 % DeepSWE Ref · natives Vision' },
       verdict: {
         en: '32 GB Unified Memory leaves ~22 to 24 GB for models without swapping. Dense Muse Glimmer 1.5 fits completely in memory, writes 68% fewer tokens per task than Qwen 4, and supports vision for browser/GUI work.',
-        de: 'Auf einem 32-GB-Mac stehen ~22 bis 24 GB ohne Swap frei. Das dichte Muse Glimmer 1.5 passt komplett hinein, braucht 68 % weniger Output-Tokens pro Aufgabe als Qwen 4 und bringt natives Vision mit.',
+        de: 'Auf einem 32-GB-Mac stehen ~22 bis 24 GB ohne Swap frei. Das 30B-Dense-Modell Muse Glimmer 1.5 passt komplett hinein, braucht 68 % weniger Output-Tokens pro Aufgabe als Qwen 4 und bringt natives Vision mit.',
       },
       command: multi
         ? `llama-server -m ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS.gguf \\\n  -ngl 99 -fa on -ctk q8_0 -ctv q8_0 --ctx-size 65536 --parallel 2 \\\n  --cache-ram 4096 --host 127.0.0.1 --port 8080`
-        : `# Native Apple Silicon speed via MLX:\nmlx_lm.server --model mlx-community/Muse-Glimmer-1.5-30B-4bit --port 8080\n\n# Or universal GGUF + prefix-cache protection via llama.cpp:\nllama-server -m ~/models/Muse-Glimmer-1.5-30B-UD-IQ4_XS.gguf \\\n  -ngl 99 -fa on -ctk q8_0 -ctv q8_0 --ctx-size 65536 --cache-ram 4096 --port 8080`,
+        : `mlx_lm.server --model mlx-community/Muse-Glimmer-1.5-30B-4bit --host 127.0.0.1 --port 8080`,
       commandNotes: {
-        en: 'Use --parallel 2 on 32 GB Macs (4 parallel long threads risk swap). Always keep -fa on and --cache-ram 4096 in llama.cpp.',
-        de: 'Bleib auf 32-GB-Macs bei --parallel 2 (4 lange parallele Threads drücken sonst in den Swap). In llama.cpp immer -fa on und --cache-ram 4096 setzen.',
+        en: 'Use --parallel 2 in llama.cpp on 32 GB Macs (4 parallel long threads risk swap). Prefer GGUF? Swap to llama-server -m ~/models/Muse-Glimmer-1.5-30B-UD-IQ4_XS.gguf with -fa on and --cache-ram 4096.',
+        de: 'Bleib bei llama.cpp auf 32-GB-Macs bei --parallel 2 (4 lange parallele Threads drücken sonst in den Swap). Lieber GGUF? Dann llama-server mit Muse-Glimmer-1.5-30B-UD-IQ4_XS.gguf, -fa on und --cache-ram 4096.',
       },
       harnessPairing: {
         en: 'Vanilla Pi or Oh My Pi (lean <1.5K prompt preserves your 32 GB memory ceiling).',
@@ -1535,7 +1544,7 @@ function resolveApple(q: HardwareQuery): RecommendationResult {
       modelName: 'Qwen 3.8 27B (Dense)',
       modelLicense: 'Apache 2.0',
       quantPack: 'Q4_K_M / MLX 4-bit (~18 GB)',
-      engine: ENGINES.mlx,
+      engine: ENGINES.llamacpp,
       evidence: 'verified_ref',
       evidenceNote: { en: 'Community Apple Silicon 32 GB standard reference', de: 'Community-Standard für 32-GB-Macs' },
       decodeSpeed: { en: '~18 to 35 tok/s (M-Pro/Max)', de: '~18 bis 35 tok/s (M-Pro/Max)' },
@@ -1591,7 +1600,7 @@ function resolveApple(q: HardwareQuery): RecommendationResult {
       modelName: 'Muse Glimmer 1.5 30B',
       modelLicense: 'Apache 2.0',
       quantPack: 'MLX 4-bit / UD-IQ4_XS (15 GB, tons of KV headroom)',
-      engine: ENGINES.mlx,
+      engine: multi ? ENGINES.llamacpp : ENGINES.mlx,
       evidence: 'verified_ref',
       evidenceNote: { en: 'Verified 48 GB Apple Silicon footprint + MLX/oMLX ref (~45 to 65 tok/s)', de: 'Verifizierter 48-GB-Footprint + MLX/oMLX-Referenz (~45 bis 65 tok/s)' },
       decodeSpeed: { en: '~45 to 65 tok/s (M-Pro/Max)', de: '~45 bis 65 tok/s (M-Pro/Max)' },
@@ -1603,8 +1612,13 @@ function resolveApple(q: HardwareQuery): RecommendationResult {
         en: 'Uses half the RAM of Qwen 4 while scoring +11 pts higher on DeepSWE and emitting 3.1x fewer output tokens. Best choice on 48 GB Macs for GUI/Vision agents or parallel IDE work.',
         de: 'Belegt nur halb so viel RAM wie Qwen 4, liegt bei DeepSWE aber +11 Punkte vorn und braucht 3,1x weniger Output-Tokens. Beste Wahl auf 48-GB-Macs für Vision/GUI oder schwere IDE-Sessions.',
       },
-      command: `llama-server -m ~/models/Muse-Glimmer-1.5-30B-UD-IQ4_XS.gguf \\\n  -ngl 99 -fa on -ctk q8_0 -ctv q8_0 --ctx-size ${multi ? '131072 --parallel 2' : '262144'} \\\n  --cache-ram 4096 --host 127.0.0.1 --port 8080`,
-      commandNotes: { en: 'Or run via mlx_lm.server / oMLX for native Metal speed.', de: 'Alternativ über mlx_lm.server / oMLX für maximales Metal-Tempo.' },
+      command: multi
+        ? `llama-server -m ~/models/Muse-Glimmer-1.5-30B-UD-IQ4_XS.gguf \\\n  -ngl 99 -fa on -ctk q8_0 -ctv q8_0 --ctx-size 131072 --parallel 2 \\\n  --cache-ram 4096 --host 127.0.0.1 --port 8080`
+        : `mlx_lm.server --model mlx-community/Muse-Glimmer-1.5-30B-4bit --host 127.0.0.1 --port 8080`,
+      commandNotes: {
+        en: 'Prefer GGUF with prefix caching? Run llama-server -m ~/models/Muse-Glimmer-1.5-30B-UD-IQ4_XS.gguf -ngl 99 -fa on --cache-ram 4096.',
+        de: 'Lieber GGUF mit Prefix-Cache? Dann llama-server -m ~/models/Muse-Glimmer-1.5-30B-UD-IQ4_XS.gguf -ngl 99 -fa on --cache-ram 4096.',
+      },
       harnessPairing: { en: 'Oh My Pi (Hashline) or Open Instinct + local browser-use.', de: 'Oh My Pi (Hashline) oder Open Instinct + lokales browser-use.' },
     };
 
@@ -1676,7 +1690,9 @@ function resolveApple(q: HardwareQuery): RecommendationResult {
       command:
         q.goal === 'personal_long_ctx' && !multi
           ? `strata launch --family nemochonk --model GSQ-RCO-IQ3_S --context 256k --mtp on`
-          : `llama-server -m ~/models/Muse-Glimmer-1.5-30B-UD-Q5_K_M.gguf \\\n  -ngl 99 -fa on -ctk q8_0 -ctv q8_0 --ctx-size ${multi ? '131072 --parallel 4' : '262144'} \\\n  --cache-ram 8192 --host 127.0.0.1 --port 8080`,
+          : multi
+            ? `llama-server -m ~/models/Muse-Glimmer-1.5-30B-UD-Q5_K_M.gguf \\\n  -ngl 99 -fa on -ctk q8_0 -ctv q8_0 --ctx-size 131072 --parallel 4 \\\n  --cache-ram 8192 --host 127.0.0.1 --port 8080`
+            : `mlx_lm.server --model mlx-community/Muse-Glimmer-1.5-30B-4bit --host 127.0.0.1 --port 8080`,
       commandNotes: {
         en: 'Add Qwen 4 35B UD-Q4_K_M as a fast alternate for 67+ tok/s coding bursts (64 GB leaves ~28 GB free!).',
         de: 'Qwen 4 35B UD-Q4_K_M läuft auf 64 GB genauso entspannt (~28 GB frei) für 67+ tok/s beim Coden.',
@@ -1778,6 +1794,7 @@ function resolveApple(q: HardwareQuery): RecommendationResult {
   return {
     profileSummary,
     primary,
+    cliGuide: buildCliGuide(primary, q),
     alternatives,
     traps: buildTraps(q, primary),
     upgradeRoi: buildUpgradeRoi(q),
@@ -1825,7 +1842,7 @@ function resolveAmdIntel(q: HardwareQuery): RecommendationResult {
         de: 'Reine CUDA-Engines (Basalt, NInfer) laufen nicht auf AMD/Intel. Für C=1 ist Strata deine stärkste Wahl, für parallele Slots (C=2 bis 4) llama.cpp über Vulkan/ROCm. Für riesige SSD-MoEs ergänzt Colibrì (Vulkan 1.2) das Setup.',
       },
       command: multi
-        ? `llama-server -m Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf \\\n  -ngl 99 -fa on -ctk q8_0 -ctv q8_0 --ctx-size 65536 --parallel 2 --cache-ram 4096 --port 8080`
+        ? `llama-server -m ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf \\\n  -ngl 99 -fa on -ctk q8_0 -ctv q8_0 --ctx-size 65536 --parallel 2 --cache-ram 4096 --port 8080`
         : `strata launch --family ${q.goal === 'personal_long_ctx' ? 'nemochonk --model GSQ-RCO-IQ2_S --context 64k' : 'glimmer --model GSQ-RCO-IQ2_XS --context 128k --draft on'}`,
       commandNotes: {
         en: 'Use --parallel 2 in llama.cpp for concurrent agent slots; switch to Colibrì (Vulkan) if streaming 100B+ MoEs from NVMe.',
@@ -1856,7 +1873,7 @@ function resolveAmdIntel(q: HardwareQuery): RecommendationResult {
         de: 'AMD R9700 (~2.300 €) und Intel Arc Pro B70 (~2.000 €) kosten weniger als die Hälfte neuer 32-GB-NVIDIA-Karten und liefern auf Muse Glimmer 1.5 trotzdem 94 bis 133+ tok/s samt riesigem Kontext.',
       },
       command: multi
-        ? `llama-server -m Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS.gguf \\\n  -ngl 99 -fa on -ctk q8_0 -ctv q8_0 --ctx-size 131072 --parallel 4 --cache-ram 8192 --port 8080`
+        ? `llama-server -m ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS.gguf \\\n  -ngl 99 -fa on -ctk q8_0 -ctv q8_0 --ctx-size 131072 --parallel 4 --cache-ram 8192 --port 8080`
         : `strata launch --family glimmer --model GSQ-RCO-IQ3_XXS --context 512k --kv q8_0 --draft on`,
       commandNotes: {
         en: 'On AMD R9700, also check Radiance 2.12.1 (99 to 104 tok/s with 2x1M int8 KV cache).',
@@ -1880,13 +1897,13 @@ function resolveAmdIntel(q: HardwareQuery): RecommendationResult {
       decodeSpeed: { en: '35 to 60+ tok/s on 3B to 7B active MoEs', de: '35 bis 60+ tok/s bei MoEs mit 3B bis 7B aktiven Parametern' },
       prefillOrTtft: { en: 'DGX Spark +77% faster prefill vs Strix Halo (similar decode)', de: 'DGX Spark +77 % schnellerer Prefill als Strix Halo (ähnliches Schreiben)' },
       contextCeiling: { en: '256K to 1M context in unified memory', de: '256K bis 1M Kontext im Unified Memory' },
-      memoryBehavior: { en: '256 GB/s bandwidth favors sparse MoEs over dense 30B+', de: '256 GB/s Bandbreite bevorteilen schlanke MoEs gegenüber dichten 30B+' },
+      memoryBehavior: { en: '256 GB/s bandwidth favors sparse MoEs over dense 30B+', de: '256 GB/s Bandbreite bevorteilen schlanke MoEs gegenüber 30B+-Dense-Modellen' },
       qualityAnchor: { en: 'Bit-exact MXFP4 (KL 0.0000) · zero SSD swap', de: 'Bitgenaues MXFP4 (KL 0,0000) · kein SSD-Swap' },
       verdict: {
         en: 'Strix Halo and DGX Spark give you 128 GB+ of memory at ~256 GB/s bandwidth. Physics favors sparse MoE models (3B to 7B active like Qwen 4, Mistral 5 Nano, Qwen 3.8 Flash Next) over dense models here. Enable O_DIRECT in Colibrì (+65% measured on Strix Halo) and COLI_PARK for agent side-calls.',
-        de: 'Strix Halo und DGX Spark bieten 128 GB+ Speicher bei ~256 GB/s Bandbreite. Die Physik spricht hier klar für schlanke MoEs (3B bis 7B aktiv wie Qwen 4, Mistral 5 Nano oder Qwen 3.8 Flash Next) statt schwerer dichter Modelle. In Colibrì unbedingt DIRECT=1 (+65 % auf Strix Halo) und COLI_PARK für Agenten-Nebenanfragen setzen.',
+        de: 'Strix Halo und DGX Spark bieten 128 GB+ Speicher bei ~256 GB/s Bandbreite. Die Physik spricht hier klar für schlanke MoEs (3B bis 7B aktiv wie Qwen 4, Mistral 5 Nano oder Qwen 3.8 Flash Next) statt schwerer Dense-Modelle. In Colibrì unbedingt DIRECT=1 (+65 % auf Strix Halo) und COLI_PARK für Agenten-Nebenanfragen setzen.',
       },
-      command: `# Colibrì with O_DIRECT (+65% on Strix Halo) + COLI_PARK for Hermes/OpenClaw:\nDIRECT=1 COLI_PARK=1 ./coli serve Mistral-5-Nano-MXFP4 --port 8080\n\n# Or llama.cpp Vulkan/CUDA multi-slot:\nllama-server -m Mistral-5-Nano-MXFP4.gguf -ngl 99 -fa on --ctx-size 262144 --parallel ${multi ? '4' : '1'} --cache-ram 8192 --port 8080`,
+      command: `cd ~/colibri && DIRECT=1 COLI_PARK=1 ./coli serve Mistral-5-Nano-MXFP4 --port 8080`,
       commandNotes: {
         en: 'COLI_PARK cut Hermes Agent Turn-2 latency from 86s down to 4.9s by parking the main KV cache during short title/memory calls.',
         de: 'COLI_PARK drückte die Turn-2-Latenz von Hermes Agent von 86 s auf 4,9 s, weil Nebenanfragen den Haupt-KV-Cache nicht mehr verdrängen.',
@@ -1924,6 +1941,7 @@ function resolveAmdIntel(q: HardwareQuery): RecommendationResult {
   return {
     profileSummary,
     primary,
+    cliGuide: buildCliGuide(primary, q),
     alternatives,
     traps: buildTraps(q, primary),
     upgradeRoi: buildUpgradeRoi(q),
@@ -1997,8 +2015,8 @@ export function resolveRecommendation(q: HardwareQuery): RecommendationResult {
           de: 'Ehrliche Ansage zu 8 GB VRAM: Im Einzelbetrieb (C=1) sind 8 GB überraschend stark (97 tok/s Qwen 4, 60 tok/s Mistral 5 Nano), aber echte 4 parallele Agenten starten sauber erst ab 12 GB VRAM. Auf 8 GB begrenze auf 2 Slots in NInfer/llama.cpp oder lass Subagents nacheinander laufen.',
         },
         command: q.systemRamGb >= 32
-          ? `ninfer-serve Qwen4-35B-A3B-OrbitQuant-STQ-4.5bit-ninferall-v4.ninfer \\\n  --ngram-table Qwen4-35B-A3B-ngram-table-IQ4_NL-ninfer-v3.ninfer --ngram-residency disk \\\n  --max-context 32768 --max-concurrency 2 --kv-dtype int8 \\\n  --expert-residency host --expert-host-mib 19456 --host 127.0.0.1 --port 8080`
-          : `llama-server -m Qwen4-35B-A3B-UD-IQ4_XS.gguf \\\n  --load-mode mmap -ot per_layer_token_embd=CPU -fa on -ctk q8_0 -ctv q8_0 \\\n  --ctx-size 32768 --parallel 2 --cache-ram 2048 --port 8080`,
+          ? `ninfer-serve ~/models/Qwen4-35B-A3B-OrbitQuant-STQ-4.5bit-ninferall-v4.ninfer \\\n  --ngram-table ~/models/Qwen4-35B-A3B-ngram-table-IQ4_NL-ninfer-v3.ninfer --ngram-residency disk \\\n  --max-context 32768 --max-concurrency 2 --kv-dtype int8 \\\n  --expert-residency host --expert-host-mib 19456 --host 127.0.0.1 --port 8080`
+          : `llama-server -m ~/models/Qwen4-35B-A3B-UD-IQ4_XS.gguf \\\n  --load-mode mmap -ot per_layer_token_embd=CPU -fa on -ctk q8_0 -ctv q8_0 \\\n  --ctx-size 32768 --parallel 2 --cache-ram 2048 --port 8080`,
         commandNotes: {
           en: 'If you serialize subagents to C=1 instead, Strata Compact v3 (97 tok/s) or Mistral 5 Nano IQ2_S (60 tok/s on 32 GB RAM) finishes many loops faster.',
           de: 'Wenn du Subagents stattdessen nacheinander (C=1) laufen lässt, sind Strata Compact v3 (97 tok/s) oder Mistral 5 Nano IQ2_S (60 tok/s ab 32 GB RAM) oft insgesamt schneller fertig.',
@@ -2047,7 +2065,7 @@ export function resolveRecommendation(q: HardwareQuery): RecommendationResult {
         de: '10 GB VRAM liegen sauber über dem 8,5-GiB-Minimum von NInfer für verlustfreies MXFP4. Mit 64 GB RAM läuft bitgenaues MXFP4, mit 32 GB RAM Strata IQ3_S/IQ2_S.',
       },
       command: multi || q.systemRamGb >= 64
-        ? `ninfer-serve WaveCut/Mistral-5-Nano-Preview-MXFP4-NInfer-all \\\n  --host 127.0.0.1 --port 8080 --max-context 131072 --max-concurrency ${multi ? '2' : '1'} --kv-dtype fp8`
+        ? `ninfer-serve ~/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4-ninferall-v4.ninfer \\\n  --host 127.0.0.1 --port 8080 --max-context 131072 --max-concurrency ${multi ? '2' : '1'} --kv-dtype fp8`
         : `strata launch --family nemochonk --model GSQ-RCO-IQ3_S --context 128k --mtp on`,
       commandNotes: { en: 'Need C=2 to 4 on 32 GB RAM? Use NInfer OrbitQuant STQ-2.5bit.', de: 'Für C=2 bis 4 auf 32 GB RAM nimm NInfer OrbitQuant STQ-2.5bit.' },
       harnessPairing: { en: 'Hermes Agent or OpenClaw (NInfer for multi-slot).', de: 'Hermes Agent oder OpenClaw (NInfer für Multi-Slot).' },
@@ -2202,6 +2220,7 @@ export function resolveRecommendation(q: HardwareQuery): RecommendationResult {
   return {
     profileSummary,
     primary,
+    cliGuide: buildCliGuide(primary, q),
     alternatives: dedupedAlts.slice(0, 3),
     traps: buildTraps(q, primary),
     upgradeRoi: buildUpgradeRoi(q),

@@ -76,9 +76,21 @@ export interface UpgradeAdvice {
   detail: BiText;
 }
 
+export interface CliSetupGuide {
+  installTitle: BiText;
+  installCmd: string;
+  downloadTitle: BiText;
+  downloadCmd: string;
+  serveTitle: BiText;
+  serveCmd: string;
+  connectTitle: BiText;
+  connectCmd: string;
+}
+
 export interface RecommendationResult {
   profileSummary: BiText;
   primary: StackOption;
+  cliGuide: CliSetupGuide;
   alternatives: StackOption[];
   traps: TrapWarning[];
   upgradeRoi: UpgradeAdvice;
