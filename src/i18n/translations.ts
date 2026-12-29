@@ -82,7 +82,9 @@ export const UI_STRINGS: Record<Lang, Record<string, string>> = {
     lblMemory: 'Memory & Disk',
     lblQuality: 'Quality Anchor',
     lblWhyWins: 'Why This Combination Wins',
-    lblLaunchCmd: 'Copy-Paste Launch Command',
+    lblLaunchCmd: 'Engine CLI Commands for Your Setup',
+    lblCopyAllScript: 'Copy Full Script',
+    lblCopiedAllScript: 'Full Script Copied',
     lblAgentHarness: 'Recommended Agent Harness & Sandbox',
     lblTrapsTitle: 'Traps & Caveats for Your Hardware',
     lblUpgradeTitle: 'Highest-ROI Upgrade Next Step',
@@ -195,7 +197,9 @@ export const UI_STRINGS: Record<Lang, Record<string, string>> = {
     lblMemory: 'Speicher & SSD',
     lblQuality: 'Qualitäts-Anker',
     lblWhyWins: 'Warum diese Kombination gewinnt',
-    lblLaunchCmd: 'Fertiger Startbefehl zum Kopieren',
+    lblLaunchCmd: 'Engine-CLI-Befehle für dein gewähltes Setup',
+    lblCopyAllScript: 'Komplettes Skript kopieren',
+    lblCopiedAllScript: 'Skript kopiert',
     lblAgentHarness: 'Empfohlener Agent-Harness & Sandbox',
     lblTrapsTitle: 'Fallen & Hinweise für deine Hardware',
     lblUpgradeTitle: 'Sinnvollstes nächstes Upgrade (Preis/Leistung)',
@@ -203,7 +207,7 @@ export const UI_STRINGS: Record<Lang, Record<string, string>> = {
     ctaInlineKicker: 'KEINEN ENGINE-SPRUNG VERPASSEN',
     ctaInlineTitle: 'Neue Hardware-Messwerte & fertige Setups direkt ins Postfach',
     ctaInlineBody:
-      'Auf Modell- und Engine-Seite überschlägt sich gerade alles. Ich messe jede Woche auf echter Hardware nach, was im Alltag wirklich hält (ohne Hype, mit Commands zum Kopieren) und schicke dir das Ergebnis kostenlos per Mail.',
+      'Auf Modell- und Engine-Seite überschlägt sich gerade alles. Ich messe jede Woche auf Gaming-GPUs, Macs und Workstations nach, was im Alltag wirklich hält (ohne Hype, mit Commands zum Kopieren) und schicke dir das Ergebnis kostenlos per Mail.',
     matrixIntro:
       'Alle Hardware-Stufen im direkten Vergleich von der 8-GB-Gaming-GPU und dem 32-GB-Mac bis zur 96-GB-Workstation und 256-GB-Mac-Studio. Schalte oben zwischen Single-Thread (C=1) und parallelen Agenten (C=2 bis 4) um.',
     matrixFilterAll: 'Alle Plattformen',
@@ -217,7 +221,7 @@ export const UI_STRINGS: Record<Lang, Record<string, string>> = {
     colNotes: 'Praxis-Check',
     concIntro:
       'Ein einzelner Nutzer ist heute schnell versorgt. Sobald echte Agenten (Pi, Oh My Pi, Hermes, OpenClaw, Paperclip) auf eigener Hardware laufen, entscheiden vier konkrete Mechaniken über flüssiges Arbeiten oder Frust.',
-    concCard1Title: '01 · Dichtes 30B skaliert 3,9x bei C=4 (während MoEs Experten teilen)',
+    concCard1Title: '01 · 30B-Dense skaliert 3,9x bei C=4 (während MoEs Experten teilen)',
     concCard1Body:
       'Viele glauben, 12-GB-GPUs brechen bei parallelen Subagents ein. Das gilt nur für ausgelagerte MoEs. Muse Glimmer 1.5 liegt komplett im VRAM: 4 parallele Agenten lesen die Gewichte einmal gemeinsam und skalieren fast linear (42 -> 163 tok/s auf RTX 4070 Ti, 0 MB/s Disk).',
     concCard2Title: '02 · Die Single-Slot-KV-Falle (11,3x langsamer)',

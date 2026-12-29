@@ -6,6 +6,36 @@
 
 ---
 
+## 0. Quick Engine Install (Pick the One for Your Hardware)
+
+```bash
+# NInfer-all (Blackwell sm_120, CUDA 13.4):
+mkdir -p ~/ninfer ~/.local/bin
+curl -fsSL "https://github.com/iamwavecut/ninfer-all/releases/download/2026-12-28.3/ninfer-linux-x64-cuda13.4-sm75-80-86-89-120a-2ae49c7760df.tar.zst.001" | zstd -dc | tar -x -C ~/ninfer
+find ~/ninfer -maxdepth 4 -type f -name "ninfer-serve" -perm -111 -exec ln -sf {} ~/.local/bin/ \;
+
+# NInfer-all (Ampere / Ada sm_86 / sm_89, CUDA 12.9):
+mkdir -p ~/ninfer ~/.local/bin
+curl -fsSL "https://github.com/iamwavecut/ninfer-all/releases/download/2026-12-28.3/ninfer-linux-x64-cuda12.9-sm60-61-70-75-80-86-89-2ae49c7760df.tar.zst.001" | zstd -dc | tar -x -C ~/ninfer
+find ~/ninfer -maxdepth 4 -type f -name "ninfer-serve" -perm -111 -exec ln -sf {} ~/.local/bin/ \;
+
+# Basalt (Blackwell sm_120) or Basalt-RTX40 (Ada sm_89):
+mkdir -p ~/basalt ~/.local/bin
+curl -fsSL "https://github.com/jesdga95/basalt/releases/download/v0.11.0/basalt-v0.11.0-linux-x64.tar.gz" | tar -xz -C ~/basalt
+find ~/basalt -maxdepth 4 -type f -name "basalt" -perm -111 -exec ln -sf {} ~/.local/bin/basalt \;
+
+# Strata CLI (macOS / Linux):
+curl -fsSL https://github.com/Niko1221/Strata/releases/latest/download/install.sh | sh
+
+# llama.cpp & mlx-lm (Apple Silicon):
+brew install llama.cpp
+python3 -m pip install -U mlx-lm
+
+export PATH="$HOME/.strata/bin:$HOME/.local/bin:$PATH"
+```
+
+---
+
 ## 1. 8 GB VRAM (`RTX 3070` / `4060` / `5060`)
 
 ### 8 GB VRAM + 16 GB System RAM (Fastest Coding Burst, `C=1`: `97.1 tok/s`)
@@ -26,7 +56,10 @@ STRATA_ENGINE_STALL_S=0 strata launch --family nemochonk --model GSQ-RCO-IQ2_S -
 
 ### 8 GB VRAM Dense Fallback (`Muse Glimmer 1.5`, `32K`)
 ```bash
-llama-server -m Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf \
+HF_HUB_ENABLE_HF_TRANSFER=1 hf download ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF \
+  Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf --local-dir ~/models
+
+llama-server -m ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf \
   --ctx-size 32768 -fa on -ctk q8_0 -ctv q8_0 -fit on --cache-ram 2048 \
   --host 127.0.0.1 --port 8080
 ```
@@ -37,7 +70,10 @@ llama-server -m Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf \
 
 ### Dense 30B Daily Driver (`128K`, `70.4 → 54.5 tok/s`, `0 MB/s` disk, `16 GB` RAM enough)
 ```bash
-ninfer-serve WaveCut/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-NInfer-all \
+HF_HUB_ENABLE_HF_TRANSFER=1 hf download WaveCut/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-NInfer-all \
+  Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer --local-dir ~/models
+
+ninfer-serve ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer \
   --host 127.0.0.1 --port 8080 --no-webui \
   --max-context 131072 --max-concurrency 1 --kv-dtype sk4v4 \
   --embedding-residency host --spec none
@@ -45,7 +81,10 @@ ninfer-serve WaveCut/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-NInfer-all \
 
 ### Bit-Exact Lossless 95B (`8.5 GiB` floor cleared, `48.4 tok/s` @ `128K`, needs `64 GB` RAM)
 ```bash
-ninfer-serve WaveCut/Mistral-5-Nano-Preview-MXFP4-NInfer-all \
+HF_HUB_ENABLE_HF_TRANSFER=1 hf download WaveCut/NemoChonk-Nano-95B-A7B-Preview-MXFP4-NInfer-all \
+  NemoChonk-Nano-95B-A7B-Preview-MXFP4-ninferall-v4.ninfer --local-dir ~/models
+
+ninfer-serve ~/models/NemoChonk-Nano-95B-A7B-Preview-MXFP4-ninferall-v4.ninfer \
   --host 127.0.0.1 --port 8080 --max-context 131072 --max-concurrency 1 --kv-dtype fp8
 ```
 
@@ -55,7 +94,10 @@ ninfer-serve WaveCut/Mistral-5-Nano-Preview-MXFP4-NInfer-all \
 
 ### Parallel Coding Agents `C=4` (`Muse Glimmer 1.5`, `4×32K`, `121–165 tok/s` agg, `0 MB/s` disk!)
 ```bash
-ninfer-serve Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS-ninferall-v4.ninfer \
+HF_HUB_ENABLE_HF_TRANSFER=1 hf download WaveCut/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS-NInfer-all \
+  Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS-ninferall-v4.ninfer --local-dir ~/models
+
+ninfer-serve ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS-ninferall-v4.ninfer \
   --host 127.0.0.1 --port 8080 --no-webui \
   --max-context 32768 --max-concurrency 4 --kv-dtype sk4v4 \
   --embedding-residency host --host-cache-mib 4096 --spec none
@@ -63,7 +105,7 @@ ninfer-serve Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS-ninferall-v4.ninfer \
 
 ### Fastest `C=2` Agent + `/advisor` (`Muse Glimmer 1.5`, `2×64K`, `122–149 tok/s` agg, `0.3s` TTFT)
 ```bash
-ninfer-serve Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer \
+ninfer-serve ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer \
   --host 127.0.0.1 --port 8080 --no-webui \
   --max-context 65536 --max-concurrency 2 --kv-dtype sk4v4 \
   --embedding-residency host --host-cache-mib 4096 --spec dflash2
@@ -71,7 +113,10 @@ ninfer-serve Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer \
 
 ### Always-On Personal Agent `C=4` (`Mistral 5 Nano`, `4×128K = 524K`, `89–95 tok/s` agg on 32 GB RAM)
 ```bash
-ninfer-serve WaveCut/Mistral-5-Nano-Preview-OrbitQuant-STQ-2.5bit-NInfer-all \
+HF_HUB_ENABLE_HF_TRANSFER=1 hf download WaveCut/NemoChonk-Nano-95B-A7B-OrbitQuant-STQ-2.5bit-NInfer-all \
+  NemoChonk-Nano-95B-A7B-OrbitQuant-STQ-2.5bit-ninferall-v4.ninfer --local-dir ~/models
+
+ninfer-serve ~/models/NemoChonk-Nano-95B-A7B-OrbitQuant-STQ-2.5bit-ninferall-v4.ninfer \
   --host 127.0.0.1 --port 8080 --no-webui \
   --max-context 131072 --max-concurrency 4 --kv-dtype fp8 \
   --expert-residency host --expert-host-mib 20480 --expert-locked-mib 0 --host-cache-mib 1536
@@ -81,14 +126,14 @@ ninfer-serve WaveCut/Mistral-5-Nano-Preview-OrbitQuant-STQ-2.5bit-NInfer-all \
 ### Fast Subagent / Heartbeat Pool `C=4` (`Qwen 4 35B A3B`, `4×64K`, `0` expert spill)
 ```bash
 # Universal (Ampere / Ada / Blackwell: 122 to 163 tok/s agg):
-ninfer-serve Qwen4-35B-A3B-OrbitQuant-STQ-4.5bit-ninferall-v4.ninfer \
-  --ngram-table Qwen4-35B-A3B-ngram-table-IQ4_NL-ninfer-v3.ninfer --ngram-residency disk \
+ninfer-serve ~/models/Qwen4-35B-A3B-OrbitQuant-STQ-4.5bit-ninferall-v4.ninfer \
+  --ngram-table ~/models/Qwen4-35B-A3B-ngram-table-IQ4_NL-ninfer-v3.ninfer --ngram-residency disk \
   --host 127.0.0.1 --port 8080 --no-webui \
   --max-context 65536 --max-concurrency 4 --kv-dtype int8 \
   --expert-residency host --expert-host-mib 19456 --expert-locked-mib 0 --host-cache-mib 2048
 
-# Blackwell RTX 5070/5080 speed king (~240 to 347 tok/s agg):
-basalt serve Qwen4-35B-A3B-STQ-4.000bpw.basalt \
+# Blackwell RTX 5070/5080 speed king (~240 to 439 tok/s agg):
+basalt serve ~/models/Qwen4-35B-A3B-STQ-4.000bpw-24GB.basalt \
   --host 127.0.0.1 --port 8080 --max-context 65536 --max-running 4 \
   --kv nvfp4 --resident-budget-gib 20
 ```
@@ -99,27 +144,27 @@ basalt serve Qwen4-35B-A3B-STQ-4.000bpw.basalt \
 
 ### `C=1` Coding & Vision King (`350.3 tok/s` code, `512K`, `99.4%` HumanEval)
 ```bash
-basalt serve Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt \
+basalt serve ~/models/Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt \
   --host 127.0.0.1 --port 8080 --kv int8 --kv-resident auto --spec 16 --max-context 524288
 ```
 
 ### `C=4` Fastest Multi-Agent Coding (`311.1 tok/s` agg / `89.9`/stream, `0.30s` TTFT!)
 ```bash
-ninfer-serve Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer \
+ninfer-serve ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer \
   --host 127.0.0.1 --port 8080 --no-webui \
   --max-context 65536 --max-concurrency 4 --kv-dtype sk4v4 --embedding-residency host --spec dflash2
 ```
 
 ### `C=4` Max Quality + `524K` Dense Multi-Agent (`199.1 tok/s` agg, `99.4%` HE)
 ```bash
-basalt serve Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt \
+basalt serve ~/models/Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt \
   --host 127.0.0.1 --port 8080 --max-context 131072 --max-running 4 \
   --kv int8 --kv-resident auto --spec 0
 ```
 
 ### `C=4` Lossless `MXFP4` Mistral 5 Nano on `32 GB` RAM + Gen4/5 NVMe (`100.2 tok/s` agg)
 ```bash
-basalt serve Mistral-5-Nano-Preview-MXFP4.basalt \
+basalt serve ~/models/Mistral-5-Nano-Preview-MXFP4.basalt \
   --host 127.0.0.1 --port 8080 --max-context 131072 --max-running 4 \
   --kv fp8 --resident-budget-gib 22
 ```
@@ -135,16 +180,16 @@ strata launch --family glimmer --model GSQ-RCO-IQ3_XXS --context 512k --kv q8_0 
 
 ### RTX 4090 24 GB (`C=1` Lossless `MXFP4` 1M Ctx: `220.5 tok/s` prose, `103.3` @ `965K`)
 ```bash
-basalt serve Mistral-5-Nano-Preview-MXFP4.basalt --kv fp8 --spec 8 --max-context 1048576
+basalt serve ~/models/Mistral-5-Nano-Preview-MXFP4.basalt --kv fp8 --spec 8 --max-context 1048576
 ```
 
 ### RTX 5090 / PRO 4500 32 GB (`1M` Context Champions)
 ```bash
 # Muse Glimmer 1.5 (347 tok/s code, 112 tok/s @ 965K, 99.4% HE):
-basalt serve Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt --kv int8 --spec 16 --max-context 1048576
+basalt serve ~/models/Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt --kv int8 --spec 16 --max-context 1048576
 
 # Mistral 5 Nano Lossless (495 tok/s prose, 17.2K tok/s prefill, 1M ctx):
-basalt serve Mistral-5-Nano-Preview-MXFP4.basalt --kv fp8 --spec 8 --max-context 1048576
+basalt serve ~/models/Mistral-5-Nano-Preview-MXFP4.basalt --kv fp8 --spec 8 --max-context 1048576
 ```
 
 ---
@@ -154,7 +199,7 @@ basalt serve Mistral-5-Nano-Preview-MXFP4.basalt --kv fp8 --spec 8 --max-context
 ### 32 GB Mac (`Zero Swap`, Dense 30B)
 ```bash
 # MLX native speed:
-mlx_lm.server --model mlx-community/Muse-Glimmer-1.5-30B-4bit --port 8080
+mlx_lm.server --model mlx-community/Muse-Glimmer-1.5-30B-4bit --host 127.0.0.1 --port 8080
 
 # Or llama.cpp with 2-slot agent prefix protection:
 llama-server -m ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS.gguf \

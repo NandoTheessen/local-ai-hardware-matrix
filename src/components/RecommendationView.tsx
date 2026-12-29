@@ -1,4 +1,13 @@
-import { AlertTriangle, ArrowUpRight, Check, Copy, Cpu, ShieldAlert, TrendingUp } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  Check,
+  Copy,
+  Cpu,
+  ShieldAlert,
+  Terminal,
+  TrendingUp,
+} from 'lucide-react';
 import { useState } from 'react';
 import { EvidenceTier, Lang, RecommendationResult } from '../data/types';
 import { NEWSLETTER, UI_STRINGS } from '../i18n/translations';
@@ -18,7 +27,7 @@ export function RecommendationView({ lang, result }: RecommendationViewProps) {
   const t = UI_STRINGS[lang];
   const nl = NEWSLETTER[lang];
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const { primary } = result;
+  const { primary, cliGuide } = result;
 
   const copyCommand = async (id: string, text: string) => {
     try {
@@ -29,6 +38,63 @@ export function RecommendationView({ lang, result }: RecommendationViewProps) {
       // Ignore clipboard failures in restricted contexts
     }
   };
+
+  const cliSteps = [
+    {
+      id: 'install',
+      num: '01',
+      title: cliGuide.installTitle[lang],
+      cmd: cliGuide.installCmd,
+      primary: false,
+    },
+    {
+      id: 'download',
+      num: '02',
+      title: cliGuide.downloadTitle[lang],
+      cmd: cliGuide.downloadCmd,
+      primary: false,
+    },
+    {
+      id: 'serve',
+      num: '03',
+      title: cliGuide.serveTitle[lang],
+      cmd: cliGuide.serveCmd,
+      primary: true,
+    },
+    {
+      id: 'connect',
+      num: '04',
+      title: cliGuide.connectTitle[lang],
+      cmd: cliGuide.connectCmd,
+      primary: false,
+    },
+  ];
+
+  const commentedConnect = cliGuide.connectCmd
+    .split('\n')
+    .map((line) => (line.startsWith('#') || line.trim() === '' ? line : `# ${line}`))
+    .join('\n');
+
+  const fullScript = [
+    '#!/usr/bin/env bash',
+    'set -euo pipefail',
+    `# Setup: ${result.profileSummary[lang]}`,
+    `# Stack: ${primary.modelName} (${primary.quantPack}) on ${primary.engine.name}`,
+    '',
+    `# 01 · ${cliGuide.installTitle[lang]}`,
+    cliGuide.installCmd,
+    '',
+    `# 02 · ${cliGuide.downloadTitle[lang]}`,
+    cliGuide.downloadCmd,
+    '',
+    `# 03 · ${cliGuide.serveTitle[lang]}`,
+    cliGuide.serveCmd,
+    '',
+    lang === 'de'
+      ? `# 04 · ${cliGuide.connectTitle[lang]} (in einem zweiten Terminal ausführen, sobald der Server läuft)`
+      : `# 04 · ${cliGuide.connectTitle[lang]} (run in a second terminal once the server is listening)`,
+    commentedConnect,
+  ].join('\n');
 
   return (
     <div className="result-stack">
@@ -116,22 +182,51 @@ export function RecommendationView({ lang, result }: RecommendationViewProps) {
           <div style={{ marginTop: 6, fontSize: 13, opacity: 0.85 }}>{result.agentStackTip[lang]}</div>
         </div>
 
-        {/* Copy-Paste Launch Command */}
-        <div className="cmd-box">
+        {/* 4-Step Engine CLI Workbench for This Setup */}
+        <div className="cmd-box cli-workbench">
           <div className="cmd-header">
-            <span className="cmd-header-title">{t.lblLaunchCmd}</span>
+            <span className="cmd-header-left">
+              <Terminal size={13} />
+              <span className="cmd-header-title">{t.lblLaunchCmd}</span>
+            </span>
             <button
               type="button"
               className="cmd-copy-btn"
-              onClick={() => copyCommand(primary.id, primary.command)}
+              onClick={() => copyCommand(`${primary.id}-all`, fullScript)}
             >
-              {copiedId === primary.id ? <Check size={13} /> : <Copy size={13} />}
-              <span>{copiedId === primary.id ? t.btnCopiedCmd : t.btnCopyCmd}</span>
+              {copiedId === `${primary.id}-all` ? <Check size={13} /> : <Copy size={13} />}
+              <span>
+                {copiedId === `${primary.id}-all` ? t.lblCopiedAllScript : t.lblCopyAllScript}
+              </span>
             </button>
           </div>
-          <pre>
-            <code>{primary.command}</code>
-          </pre>
+
+          <div className="cli-steps">
+            {cliSteps.map((step) => (
+              <div key={step.id} className={`cli-step ${step.primary ? 'is-serve' : ''}`}>
+                <div className="cli-step-head">
+                  <span className="cli-step-label">
+                    <span className="cli-step-num">{step.num}</span>
+                    <span>{step.title}</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="cli-mini-copy"
+                    onClick={() => copyCommand(`${primary.id}-${step.id}`, step.cmd)}
+                  >
+                    {copiedId === `${primary.id}-${step.id}` ? <Check size={11} /> : <Copy size={11} />}
+                    <span>
+                      {copiedId === `${primary.id}-${step.id}` ? t.btnCopied : t.btnCopyCmd}
+                    </span>
+                  </button>
+                </div>
+                <pre>
+                  <code>{step.cmd}</code>
+                </pre>
+              </div>
+            ))}
+          </div>
+
           <div className="cmd-note">{primary.commandNotes[lang]}</div>
         </div>
 
