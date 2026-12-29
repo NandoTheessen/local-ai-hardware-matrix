@@ -62,7 +62,17 @@ function assertValidResult(q: HardwareQuery) {
   ];
   for (const txt of texts) {
     expect(txt).not.toContain('—');
-    expect(txt.toLowerCase()).not.toMatch(/simulat|simuliert|ballast|synthetic|12gcap|artificially capped|vram cap|ram cap/);
+    expect(txt.toLowerCase()).not.toMatch(/simulat|simuliert|ballast|synthetic|12gcap|artificially capped|vram cap|ram cap|59\.7/);
+  }
+  // Never show 32 GB+ VRAM upgrade copy on GPUs with < 32 GB VRAM
+  if (q.platform === 'nvidia' && q.vramGb < 32) {
+    expect(res.upgradeRoi.detail.en).not.toContain('32 GB+ VRAM');
+    expect(res.upgradeRoi.detail.de).not.toContain('32 GB+ VRAM');
+  }
+  // Never mention Ember on non-16GB+ Blackwell hardware
+  if (q.platform !== 'nvidia' || q.vramGb < 16 || q.nvidiaArch !== 'blackwell') {
+    expect(res.agentStackTip.en).not.toContain('Ember');
+    expect(res.agentStackTip.de).not.toContain('Ember');
   }
 }
 

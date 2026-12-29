@@ -73,9 +73,14 @@ function makeHarnessTip(q: HardwareQuery) {
       de: 'Selbst ein einzelner Coding- oder Personal-Agent schickt kurze Nebenanfragen (Titel, Memory-Zusammenfassung, /advisor). Lass Prefix-Caching immer aktiv und meide Single-Slot-Engines, die bei jeder Nebenanfrage deinen KV-Cache leeren. Isoliere Bash-Agenten über Gondolin (Pi Micro-VM) oder OpenShell.',
     };
   }
+  const canEmber = q.platform === 'nvidia' && q.vramGb >= 16 && q.nvidiaArch === 'blackwell';
   return {
-    en: 'In pure single-thread chat or document sessions (C=1), single-slot engines like Strata or Ember v2.2.0 are completely safe and often fastest. Keep prefix caching on so follow-up turns skip re-reading your document.',
-    de: 'Bei einem einzelnen Chat oder Dokument (C=1) funktionieren Single-Slot-Engines wie Strata oder Ember v2.2.0 problemlos und liefern oft das höchste Tempo. Lass Prefix-Caching an, damit Folgefragen das Dokument nicht neu einlesen.',
+    en: canEmber
+      ? 'In pure single-thread chat or document sessions (C=1), single-slot engines like Strata or Ember v2.2.0 are completely safe and often fastest. Keep prefix caching on so follow-up turns skip re-reading your document.'
+      : 'In pure single-thread chat or document sessions (C=1), single-slot engines like Strata are completely safe and often fastest. Keep prefix caching on so follow-up turns skip re-reading your document.',
+    de: canEmber
+      ? 'Bei einem einzelnen Chat oder Dokument (C=1) funktionieren Single-Slot-Engines wie Strata oder Ember v2.2.0 problemlos und liefern oft das höchste Tempo. Lass Prefix-Caching an, damit Folgefragen das Dokument nicht neu einlesen.'
+      : 'Bei einem einzelnen Chat oder Dokument (C=1) funktionieren Single-Slot-Engines wie Strata problemlos und liefern oft das höchste Tempo. Lass Prefix-Caching an, damit Folgefragen das Dokument nicht neu einlesen.',
   };
 }
 
@@ -320,22 +325,34 @@ function buildUpgradeRoi(q: HardwareQuery): UpgradeAdvice {
     };
   }
 
-  // NVIDIA upgrade ROI logic grounded in our measured ablations
-  if (q.vramGb <= 10 && q.systemRamGb === 16) {
+  // NVIDIA upgrade ROI logic: exhaustive by VRAM tier so lower tiers never fall through to 32 GB+
+  if (q.vramGb <= 10) {
+    if (q.systemRamGb === 16) {
+      return {
+        headline: {
+          en: 'Upgrade order: 1) Engine ($0) -> 2) 32 GB System RAM -> 3) 12 to 16 GB GPU',
+          de: 'Upgrade-Reihenfolge: 1) Engine (0 €) -> 2) 32 GB System-RAM -> 3) 12 bis 16 GB GPU',
+        },
+        detail: {
+          en: 'Moving from 16 GB to 32 GB RAM lets 31.7 GiB Mistral 5 Nano IQ2_S fit in memory without heavy SSD streaming. Stepping up to a 12 GB or 16 GB GPU then unlocks C=4 parallel agents and 256K to 524K context.',
+          de: 'Der Sprung von 16 GB auf 32 GB RAM bringt 31,7 GiB Mistral 5 Nano IQ2_S komplett in den Arbeitsspeicher ohne dauerhaftes SSD-Streaming. Danach schaltet eine 12-GB- oder 16-GB-GPU C=4 parallele Agenten und 256K bis 524K Kontext frei.',
+        },
+      };
+    }
     return {
       headline: {
-        en: 'Upgrade order: 1) Engine ($0) -> 2) 32 GB System RAM -> 3) 12 to 16 GB GPU',
-        de: 'Upgrade-Reihenfolge: 1) Engine (0 €) -> 2) 32 GB System-RAM -> 3) 12 bis 16 GB GPU',
+        en: 'Your RAM is ready: next real unlock is a 12 GB or 16 GB GPU',
+        de: 'Dein RAM reicht schon: Der nächste echte Sprung ist eine 12-GB- oder 16-GB-GPU',
       },
       detail: {
-        en: 'Moving from 16 GB to 32 GB RAM immediately unlocks Mistral 5 Nano at 59.7 tok/s even on an 8 GB card. Stepping up to a 12 GB or 16 GB GPU then unlocks C=4 parallel agents and 256K to 524K context.',
-        de: 'Der Sprung von 16 GB auf 32 GB RAM schaltet selbst auf einer 8-GB-Karte sofort Mistral 5 Nano mit 59,7 tok/s frei. Erst danach lohnt sich eine 12-GB- oder 16-GB-GPU für C=4 parallele Agenten und 256K bis 524K Kontext.',
+        en: `With ${q.systemRamGb} GB System RAM, GPU VRAM (${q.vramGb} GB) is now your real bottleneck. Jumping to 12 GB unlocks C=4 parallel agents (121 to 165 tok/s on dense Muse Glimmer 1.5, 4x128K on Mistral 5 Nano); jumping to 16 GB Blackwell unlocks 311 to 439 tok/s C=4 and Vision headroom.`,
+        de: `Mit ${q.systemRamGb} GB System-RAM ist das GPU-VRAM (${q.vramGb} GB) jetzt dein echter Engpass. 12 GB schalten C=4 parallele Agenten frei (121 bis 165 tok/s auf Muse Glimmer 1.5, 4x128K auf Mistral 5 Nano); 16 GB Blackwell bringen 311 bis 439 tok/s bei C=4 plus Vision-Reserve.`,
       },
     };
   }
 
-  if (q.vramGb === 12 && q.systemRamGb <= 32) {
-    if (q.goal === 'personal_long_ctx') {
+  if (q.vramGb === 12) {
+    if (q.systemRamGb <= 32 && q.goal === 'personal_long_ctx') {
       return {
         headline: {
           en: 'For Mistral 5 Nano: 32 GB -> 64 GB RAM eliminates NVMe spill completely',
@@ -349,25 +366,41 @@ function buildUpgradeRoi(q: HardwareQuery): UpgradeAdvice {
     }
     return {
       headline: {
-        en: 'For dense coding agents: 12 GB -> 16 GB Blackwell is the biggest unlock',
-        de: 'Für dichte Coding-Agenten ist 12 GB -> 16 GB Blackwell der größte Sprung',
+        en: q.systemRamGb >= 64
+          ? 'Your RAM is solved: 16 GB Blackwell or used 24 GB GPU is the next unlock'
+          : 'For dense coding agents: 12 GB -> 16 GB Blackwell is the biggest unlock',
+        de: q.systemRamGb >= 64
+          ? 'Dein RAM reicht voll aus: 16 GB Blackwell oder gebrauchte 24-GB-GPU sind der nächste Sprung'
+          : 'Für dichte Coding-Agenten ist 12 GB -> 16 GB Blackwell der größte Sprung',
       },
       detail: {
-        en: 'Moving from 12 GB to 16 GB VRAM unlocks Muse Glimmer 1.5 at C=4 with DFlash-2 (311 tok/s agg / 90 tok/s per stream) and 4x128K (524K agg) int8 KV at 99.4% HumanEval, with 0 MB/s disk spill on just 32 GB RAM.',
-        de: 'Der Schritt von 12 GB auf 16 GB VRAM schaltet bei Muse Glimmer 1.5 sowohl C=4 mit DFlash-2 (311 tok/s gesamt / 90 tok/s pro Stream) als auch 4x128K (524K gesamt) int8-KV bei 99,4 % HumanEval frei, komplett ohne 64-GB-RAM-Pflicht.',
+        en: 'Moving from 12 GB to 16 GB VRAM unlocks Muse Glimmer 1.5 at C=4 with DFlash-2 (311 tok/s agg / 90 tok/s per stream) and 4x128K (524K agg) int8 KV at 99.4% HumanEval, plus clean Vision headroom.',
+        de: 'Der Schritt von 12 GB auf 16 GB VRAM schaltet bei Muse Glimmer 1.5 sowohl C=4 mit DFlash-2 (311 tok/s gesamt / 90 tok/s pro Stream) als auch 4x128K (524K gesamt) int8-KV bei 99,4 % HumanEval plus Vision-Headroom frei.',
       },
     };
   }
 
-  if (q.vramGb === 16 && q.systemRamGb <= 32) {
+  if (q.vramGb === 16) {
+    if (q.systemRamGb <= 32) {
+      return {
+        headline: {
+          en: 'Skip a 24 GB GPU for now: 64 GB RAM is the highest-ROI next step',
+          de: 'Spare dir noch die 24-GB-GPU: 64 GB RAM haben den besten Hebel',
+        },
+        detail: {
+          en: 'Your 16 GB GPU already flies on dense Muse Glimmer 1.5 (241 to 350 tok/s C=1, 311 tok/s C=4) and Qwen 4 (439 tok/s C=4). Adding 64 GB RAM unlocks 230.5 tok/s C=4 on Mistral 5 Nano STQ-2.5bit with 0 MB/s disk spill.',
+          de: 'Deine 16-GB-GPU rennt auf Muse Glimmer 1.5 (241 bis 350 tok/s C=1, 311 tok/s C=4) und Qwen 4 (439 tok/s C=4) bereits extrem schnell. Mit 64 GB RAM schaltest du dazu 230,5 tok/s im C=4-Betrieb auf Mistral 5 Nano STQ-2.5bit ohne Disk-Spill frei.',
+        },
+      };
+    }
     return {
       headline: {
-        en: 'Skip a 24 GB GPU for now: 64 GB RAM is the highest-ROI next step',
-        de: 'Spare dir noch die 24-GB-GPU: 64 GB RAM haben den besten Hebel',
+        en: '16 GB VRAM + 64 GB+ RAM is already a consumer sweet spot',
+        de: '16 GB VRAM + 64 GB+ RAM sind bereits ein extrem starker Sweet Spot',
       },
       detail: {
-        en: 'Your 16 GB GPU already flies on dense Muse Glimmer 1.5 (up to 350 tok/s C=1, 311 tok/s C=4) and Qwen 4 (439 tok/s C=4). Adding 64 GB RAM unlocks 230.5 tok/s C=4 on Mistral 5 Nano STQ-2.5bit with 0 MB/s disk spill.',
-        de: 'Deine 16-GB-GPU rennt auf Muse Glimmer 1.5 (bis 350 tok/s C=1, 311 tok/s C=4) und Qwen 4 (439 tok/s C=4) bereits extrem schnell. Mit 64 GB RAM schaltest du dazu 230,5 tok/s im C=4-Betrieb auf Mistral 5 Nano STQ-2.5bit ohne Disk-Spill frei.',
+        en: 'You already hit 230.5 tok/s C=4 on Mistral 5 Nano (0 MB/s disk), 311 tok/s C=4 on Muse Glimmer 1.5, and 439 tok/s C=4 on Qwen 4. Only step up to 24 GB or 32 GB VRAM if you want 1M context in VRAM or two models loaded side-by-side.',
+        de: 'Du erreichst damit schon 230,5 tok/s im C=4 auf Mistral 5 Nano (0 MB/s Disk), 311 tok/s auf Muse Glimmer 1.5 und 439 tok/s auf Qwen 4. Mehr VRAM (24 bis 32 GB) lohnt sich erst für 1M Kontext direkt im VRAM oder zwei parallele Modelle.',
       },
     };
   }
@@ -375,12 +408,16 @@ function buildUpgradeRoi(q: HardwareQuery): UpgradeAdvice {
   if (q.vramGb === 24) {
     return {
       headline: {
-        en: '24 GB (used RTX 3090 / 4090) is the consumer price/performance sweet spot',
-        de: '24 GB (gebrauchte RTX 3090 / 4090) sind der Preis-Leistungs-Sweet-Spot',
+        en: q.systemRamGb < 64
+          ? '24 GB GPU is already peak consumer ROI: bump RAM to 64 GB next'
+          : '24 GB (used RTX 3090 / 4090) + 64 GB+ RAM is peak consumer ROI',
+        de: q.systemRamGb < 64
+          ? '24-GB-GPU ist schon Preis-Leistungs-Spitze: Als Nächstes RAM auf 64 GB'
+          : '24 GB (gebrauchte RTX 3090 / 4090) + 64 GB+ RAM sind der Preis-Leistungs-Sweet-Spot',
       },
       detail: {
-        en: 'In our 8 h/day Germany TCO math, used 24 GB cards break even vs. hourly cloud in ~2.1 work-years, whereas new €4,925+ 32 GB / €15,669+ 96 GB workstation cards take 3.7 to 4.5+ years. Upgrade RAM to 64 GB+ before considering a 32 GB GPU.',
-        de: 'In unserer 8-h/Tag-Rechnung (DE, 0,35 €/kWh) amortisieren sich gebrauchte 24-GB-Karten gegenüber Cloud-Miete in ~2,1 Arbeitsjahren, neue 32-GB-/96-GB-Workstation-Karten erst nach 3,7 bis 4,5+ Jahren. Erst RAM auf 64 GB+, bevor du an 32 GB VRAM denkst.',
+        en: 'In our 8 h/day Germany TCO math, used 24 GB cards break even vs. hourly cloud in ~2.1 work-years, whereas new €4,925+ 32 GB / €15,669+ 96 GB workstation cards take 3.7 to 4.5+ years.',
+        de: 'In unserer 8-h/Tag-Rechnung (DE, 0,35 €/kWh) amortisieren sich gebrauchte 24-GB-Karten gegenüber Cloud-Miete in ~2,1 Arbeitsjahren, neue 32-GB-/96-GB-Workstation-Karten erst nach 3,7 bis 4,5+ Jahren.',
       },
     };
   }
@@ -402,7 +439,7 @@ function buildUpgradeRoi(q: HardwareQuery): UpgradeAdvice {
 function optQwen4Strata8GB(): StackOption {
   return {
     id: 'qwen4-strata-8gb',
-    roleLabel: { en: 'Best 8 GB Speed & 16 GB RAM Fit', de: 'Bestes Tempo auf 8 GB VRAM & 16 GB RAM' },
+    roleLabel: { en: 'Best 8 GB Speed (Runs Even on 16 GB RAM)', de: 'Bestes Tempo auf 8 GB VRAM (läuft ab 16 GB RAM)' },
     modelName: 'Qwen 4 35B A3B',
     modelLicense: 'Apache 2.0',
     quantPack: 'Strata Compact v3 (15.26 GB + disk PLE)',
@@ -415,11 +452,11 @@ function optQwen4Strata8GB(): StackOption {
     decodeSpeed: { en: '97.1 tok/s code · 49.0 tok/s prose', de: '97,1 tok/s Code · 49,0 tok/s Prosa' },
     prefillOrTtft: { en: '2,776 tok/s prefill @ 29K', de: '2.776 tok/s Einlesen bei 29K' },
     contextCeiling: { en: '32K context (29K needle 3/3)', de: '32K Kontext (29K Fakten-Test 3/3)' },
-    memoryBehavior: { en: '7.21 GiB VRAM · fits 16 GB RAM', de: '7,21 GiB VRAM · passt in 16 GB RAM' },
+    memoryBehavior: { en: '7.21 GiB VRAM · runs cleanly from 16 GB RAM up', de: '7,21 GiB VRAM · läuft sauber ab 16 GB RAM' },
     qualityAnchor: { en: '93.3% HumanEval · 83.3% AIME 2024', de: '93,3 % HumanEval · 83,3 % AIME 2024' },
     verdict: {
-      en: 'On an 8 GB GPU with 16 GB System RAM, Strata Compact v3 keeps the hottest experts from all 40 layers in VRAM and streams the PLE table lazily from NVMe. Nearly 100 tok/s on code without buying a single euro of new hardware.',
-      de: 'Auf einer 8-GB-GPU mit 16 GB RAM hält Strata Compact v3 die häufigsten Experten aller 40 Layer im VRAM und liest die PLE-Tabelle nach Bedarf von der SSD. Fast 100 tok/s beim Coden, ohne einen Euro für neue Hardware auszugeben.',
+      en: 'On an 8 GB GPU (even with just 16 GB System RAM), Strata Compact v3 keeps the hottest experts from all 40 layers in VRAM and streams the PLE table lazily from NVMe. Nearly 100 tok/s on code without buying a single euro of new hardware.',
+      de: 'Auf einer 8-GB-GPU (schon ab 16 GB RAM) hält Strata Compact v3 die häufigsten Experten aller 40 Layer im VRAM und liest die PLE-Tabelle nach Bedarf von der SSD. Fast 100 tok/s beim Coden, ohne einen Euro für neue Hardware auszugeben.',
     },
     command: `strata launch --family qwen4 --model Compact-v3 --context 32k --mtp on`,
     commandNotes: {

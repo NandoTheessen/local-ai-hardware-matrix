@@ -66,10 +66,23 @@ export function RecommendationView({ lang, result }: RecommendationViewProps) {
             <div className="metric-label">{t.lblDecode}</div>
             <div className="metric-value highlight">{primary.decodeSpeed[lang]}</div>
           </div>
-          {primary.perStreamSpeed && (
+          {primary.perStreamSpeed ? (
             <div className="metric-cell">
               <div className="metric-label">{t.lblPerStream}</div>
               <div className="metric-value highlight">{primary.perStreamSpeed[lang]}</div>
+            </div>
+          ) : (
+            <div className="metric-cell">
+              <div className="metric-label">{lang === 'de' ? 'Slot-Modus' : 'Slot Mode'}</div>
+              <div className="metric-value">
+                {primary.engine.multiSlotSafe
+                  ? lang === 'de'
+                    ? 'Multi-Slot-fähig (C=1 bis 4)'
+                    : 'Multi-slot safe (C=1 to 4)'
+                  : lang === 'de'
+                    ? 'Nur Single-Slot (C=1)'
+                    : 'Single-slot only (C=1)'}
+              </div>
             </div>
           )}
           <div className="metric-cell">
