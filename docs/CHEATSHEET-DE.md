@@ -1,0 +1,183 @@
+# Local AI Copy-Paste-Spickzettel (DE)
+
+**Interaktiver Finder:** [Local AI Hardware Matrix (DE)](https://nandotheessen.github.io/local-ai-hardware-matrix/?lang=de) · **English Edition:** [`CHEATSHEET-EN.md`](./CHEATSHEET-EN.md)
+
+> **Die nächsten getesteten Setups direkt ins Postfach?** Trag dich kostenlos ein bei [**Nando on KI**](https://nandoonki.substack.com/subscribe) (DE) oder [**Nando on AI**](https://nandoonai.substack.com/subscribe) (EN).
+
+---
+
+## 1. 8 GB VRAM (`RTX 3070` / `4060` / `5060`)
+
+### 8 GB VRAM + 16 GB RAM (Schnellstes Coding, `C=1`: `97,1 tok/s`)
+```bash
+strata launch --family qwen4 --model Compact-v3 --context 32k --mtp on
+```
+
+### 8 GB VRAM + 16 GB RAM + kalte NVMe (Mistral 5 Nano, `C=1`: `26–28 tok/s`)
+```bash
+STRATA_ENGINE_STALL_S=0 strata launch --family nemochonk --model Compact --context 64k --ram-budget-gib 12
+```
+
+### 8 GB VRAM + 24–32 GB RAM (Beste Intelligenz auf 8 GB, `C=1`: `59,7 tok/s`)
+```bash
+STRATA_ENGINE_STALL_S=0 strata launch --family nemochonk --model GSQ-RCO-IQ2_S --context 64k --mtp on
+```
+*(Für `256K` Kontext ab 32 GB RAM einfach `--model GSQ-RCO-IQ3_S --context 256k` nehmen: `41,5 tok/s`.)*
+
+### 8 GB VRAM Dense-Fallback (`Muse Glimmer 1.5`, `32K`: `20,5 tok/s`)
+```bash
+llama-server -m Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS.gguf \
+  --ctx-size 32768 -fa on -ctk q8_0 -ctv q8_0 -fit on --cache-ram 2048 \
+  --host 127.0.0.1 --port 8080
+```
+
+---
+
+## 2. 10 GB VRAM (`RTX 3080 10G`)
+
+### Dichtes 30B im Alltag (`128K`, `70,4 → 54,5 tok/s`, `0 MB/s` Disk, `16 GB` RAM reichen)
+```bash
+ninfer-serve WaveCut/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-NInfer-all \
+  --host 127.0.0.1 --port 8080 --no-webui \
+  --max-context 131072 --max-concurrency 1 --kv-dtype sk4v4 \
+  --embedding-residency host --spec none
+```
+
+### Bitgenau verlustfreies 95B (über dem `8,5 GiB`-Limit, `48,4 tok/s` @ `128K`, ab `64 GB` RAM)
+```bash
+ninfer-serve WaveCut/Mistral-5-Nano-Preview-MXFP4-NInfer-all \
+  --host 127.0.0.1 --port 8080 --max-context 131072 --max-concurrency 1 --kv-dtype fp8
+```
+
+---
+
+## 3. 12 GB VRAM + 32 GB RAM (`RTX 3060 12G` / `3080 Ti` / `4070 Ti` / `5070`)
+
+### Parallele Coding-Agenten `C=4` (`Muse Glimmer 1.5`, `4×32K`, `121–165 tok/s` gesamt, `0 MB/s` Disk!)
+```bash
+ninfer-serve Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS-ninferall-v4.ninfer \
+  --host 127.0.0.1 --port 8080 --no-webui \
+  --max-context 32768 --max-concurrency 4 --kv-dtype sk4v4 \
+  --embedding-residency host --host-cache-mib 4096 --spec none
+```
+
+### Schnellster `C=2`-Agent + `/advisor` (`Muse Glimmer 1.5`, `2×64K`, `122–149 tok/s` gesamt, `0,3 s` TTFT)
+```bash
+ninfer-serve Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer \
+  --host 127.0.0.1 --port 8080 --no-webui \
+  --max-context 65536 --max-concurrency 2 --kv-dtype sk4v4 \
+  --embedding-residency host --host-cache-mib 4096 --spec dflash2
+```
+
+### Always-on Personal-Agent `C=4` (`Mistral 5 Nano`, `4×128K = 524K`, `89–95 tok/s`; `160 tok/s` mit `64 GB` RAM!)
+```bash
+ninfer-serve WaveCut/Mistral-5-Nano-Preview-OrbitQuant-STQ-2.5bit-NInfer-all \
+  --host 127.0.0.1 --port 8080 --no-webui \
+  --max-context 131072 --max-concurrency 4 --kv-dtype fp8 \
+  --expert-residency host --expert-host-mib 20480 --expert-locked-mib 0 --host-cache-mib 1536
+```
+*(Hast du `64 GB` RAM? Setze `--expert-host-mib 40960` für `0 MB/s` Disk-Spill und `160,3 tok/s` gesamt!)*
+
+### Schneller Subagent- / Heartbeat-Pool `C=4` (`Qwen 4 35B A3B`, `4×64K`, `0` Experten-Spill)
+```bash
+# Universell (Ampere / Ada / Blackwell: 122 bis 163 tok/s gesamt):
+ninfer-serve Qwen4-35B-A3B-OrbitQuant-STQ-4.5bit-ninferall-v4.ninfer \
+  --ngram-table Qwen4-35B-A3B-ngram-table-IQ4_NL-ninfer-v3.ninfer --ngram-residency disk \
+  --host 127.0.0.1 --port 8080 --no-webui \
+  --max-context 65536 --max-concurrency 4 --kv-dtype int8 \
+  --expert-residency host --expert-host-mib 19456 --expert-locked-mib 0 --host-cache-mib 2048
+
+# Blackwell RTX 5070/5080 Tempo-Sieger (~240 bis 347 tok/s gesamt):
+basalt serve Qwen4-35B-A3B-STQ-4.000bpw.basalt \
+  --host 127.0.0.1 --port 8080 --max-context 65536 --max-running 4 \
+  --kv nvfp4 --resident-budget-gib 20
+```
+
+---
+
+## 4. 16 GB Blackwell (`RTX 5060 Ti 16G` / `5070 Ti` / `5080`)
+
+### `C=1` Coding- & Vision-Sieger (`350,3 tok/s` Code, `512K`, `99,4 %` HumanEval)
+```bash
+basalt serve Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt \
+  --host 127.0.0.1 --port 8080 --kv int8 --kv-resident auto --spec 16 --max-context 524288
+```
+
+### `C=4` Schnellstes Multi-Agent-Coding (`311,1 tok/s` gesamt / `89,9`/Stream, `0,30 s` TTFT!)
+```bash
+ninfer-serve Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-ninferall-v4.ninfer \
+  --host 127.0.0.1 --port 8080 --no-webui \
+  --max-context 65536 --max-concurrency 4 --kv-dtype sk4v4 --embedding-residency host --spec dflash2
+```
+
+### `C=4` Maximale Qualität + `524K` Dense Multi-Agent (`199,1 tok/s` gesamt, `99,4 %` HE)
+```bash
+basalt serve Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt \
+  --host 127.0.0.1 --port 8080 --max-context 131072 --max-running 4 \
+  --kv int8 --kv-resident auto --spec 0
+```
+
+### `C=4` Verlustfreies `MXFP4` Mistral 5 Nano bei `32 GB` RAM + Gen4/5 NVMe (`100,2 tok/s`)
+```bash
+basalt serve Mistral-5-Nano-Preview-MXFP4.basalt \
+  --host 127.0.0.1 --port 8080 --max-context 131072 --max-running 4 \
+  --kv fp8 --resident-budget-gib 22
+```
+
+---
+
+## 5. 24 GB & 32 GB GPUs (`RTX 3090` / `4090` / `5090` / `PRO 4500`)
+
+### RTX 3090 24 GB (`C=1` Coding-Sieger: `278,8 tok/s` Code, `77,6 tok/s` @ `483K`)
+```bash
+strata launch --family glimmer --model GSQ-RCO-IQ3_XXS --context 512k --kv q8_0 --draft on --vision off
+```
+
+### RTX 4090 24 GB (`C=1` Verlustfreies `MXFP4` 1M Kontext: `220,5 tok/s` Prosa, `103,3` @ `965K`)
+```bash
+basalt serve Mistral-5-Nano-Preview-MXFP4.basalt --kv fp8 --spec 8 --max-context 1048576
+```
+
+### RTX 5090 / PRO 4500 32 GB (`1M`-Kontext-Spitze)
+```bash
+# Muse Glimmer 1.5 (347 tok/s Code, 112 tok/s @ 965K, 99,4 % HE):
+basalt serve Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt --kv int8 --spec 16 --max-context 1048576
+
+# Mistral 5 Nano verlustfrei (495 tok/s Prosa, 17,2K tok/s Prefill, 1M Kontext):
+basalt serve Mistral-5-Nano-Preview-MXFP4.basalt --kv fp8 --spec 8 --max-context 1048576
+```
+
+---
+
+## 6. Apple Silicon Macs (`32 GB` bis `128 GB+`)
+
+### 32 GB Mac (Ohne Swap, dichtes 30B)
+```bash
+# Natives MLX-Tempo:
+mlx_lm.server --model mlx-community/Muse-Glimmer-1.5-30B-4bit --port 8080
+
+# Oder llama.cpp mit 2-Slot-Agentenschutz:
+llama-server -m ~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS.gguf \
+  -ngl 99 -fa on -ctk q8_0 -ctv q8_0 --ctx-size 65536 --parallel 2 --cache-ram 4096 --port 8080
+```
+
+### 48 GB Mac (`M4 Pro` gemessen: `66,6 tok/s` Code, `0,00 GB` Swap, `0,53 s` 100K-Wechsel!)
+```bash
+llama-server -m ~/models/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf \
+  --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU -ngl 99 \
+  -ub 1024 --ctx-size 131072 --parallel 1 --cache-ram 4096 \
+  --spec-type draft-mtp --spec-draft-n-max 3 \
+  --host 127.0.0.1 --port 8080
+```
+*(Für reines Schreiben/Prosa die `--spec-type`-Flags weglassen, sonst ~15 % langsamer.)*
+
+### 128 GB Mac Studio / M-Max (`DeepSeek V4 Flash 284B` mit `26–40 tok/s`)
+```bash
+ds4-server --model ~/models/DeepSeek-V4-Flash-Q2-imatrix --port 8080
+```
+
+---
+
+> **Jede Woche neue getestete Setups kostenlos ins Postfach:** [Nando on KI (DE)](https://nandoonki.substack.com/subscribe) · [Nando on AI (EN)](https://nandoonai.substack.com/subscribe)
+>
+> *Für Teams & Unternehmen: [https://devwire.technology](https://devwire.technology) · Impressum: [https://devwire.technology/impressum](https://devwire.technology/impressum)*

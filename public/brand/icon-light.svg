@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="Nando on KI / Nando on AI">
+  <defs>
+    <clipPath id="monolith-light-clip">
+      <rect width="100" height="100" rx="8"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#monolith-light-clip)">
+    <rect width="100" height="100" fill="#F6F4EF"/>
+    <path d="M0.75 13 L0.75 92 A7.25 7.25 0 0 0 8 99.25 L92 99.25 A7.25 7.25 0 0 0 99.25 92 L99.25 13" fill="none" stroke="#131312" stroke-opacity="0.16" stroke-width="1.5"/>
+    <rect width="100" height="13" fill="#D6331F"/>
+    <path d="M23 36 L36.5 56.25 L36.5 84.5 L23 84.5 Z" fill="#131312"/>
+    <path d="M63.5 27.5 L77 27.5 L77 76 L63.5 55.75 Z" fill="#131312"/>
+    <path d="M23 27.5 L39 27.5 L77 84.5 L61 84.5 Z" fill="#131312"/>
+  </g>
+</svg>
